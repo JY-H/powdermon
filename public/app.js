@@ -77,12 +77,34 @@ function render() {
     return `<h2>${esc(g.name)}</h2>${g.note ? `<p class="small muted">${esc(g.note)}</p>` : ''}<div class="grid">${(score[prefs.sort] ? ranked(list, prefs.sort) : list).map(card).join('')}</div>`;
   }).join('');
   startCams(resorts);
+  notices();
+}
+
+function notices() {
   $('problems').innerHTML = Object.values(problems).map((p) => `<p class="warn">⚠ ${esc(p)}</p>`).join('');
   $('updated').textContent = checkedAt ? `Weather checked ${ago(checkedAt)}` : 'Loading…';
 }
 
+/** Put new numbers on the cards without touching the webcams, which would restart. */
+function update() {
+  leaders();
+  for (const r of resorts) {
+    const old = $(r.id);
+    if (!old) continue;
+    const fresh = document.createElement('template');
+    fresh.innerHTML = card(r);
+    const cam = old.querySelector('.cam');
+    const parts = [...fresh.content.firstElementChild.children];
+    const at = parts.findIndex((p) => p.matches('.cam'));
+    for (const child of [...old.children]) if (child !== cam) child.remove();
+    cam.before(...parts.slice(0, at));
+    cam.after(...parts.slice(at + 1));
+  }
+  notices();
+}
+
 /** Each source fails on its own: the page keeps what it has and says what is missing. */
-async function refresh() {
+async function refresh(first = false) {
   const attempt = async (key, what, run) => {
     try { await run(); delete problems[key]; } catch { problems[key] = `Couldn’t load ${what}. Try again in a few minutes.`; }
   };
@@ -103,7 +125,8 @@ async function refresh() {
       for (const r of resorts) r.status = status[r.id];
     }),
   ]);
-  render();
+  if (first && prefs.sort !== 'list') render();
+  else update();
 }
 
 document.addEventListener('click', (e) => {
@@ -123,5 +146,5 @@ $('sort').addEventListener('change', (e) => { prefs.sort = e.target.value; save(
 groups = (await (await fetch('resorts.json')).json()).groups;
 resorts = groups.flatMap((g) => g.resorts.map((r) => ({ ...r, group: g.id, timezone: g.timezone })));
 render();
-await refresh();
-setInterval(refresh, 30 * 60 * 1000);
+await refresh(true);
+setInterval(() => refresh(), 30 * 60 * 1000);

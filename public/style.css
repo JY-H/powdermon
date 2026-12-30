@@ -109,3 +109,5 @@ a.screen.away { box-sizing: border-box; background: none; border: 1px dashed var
 .screen iframe { width: 100%; height: 100%; border: 0; }
 .screen a, .screen img { display: block; width: 100%; height: 100%; }
 .screen img { object-fit: cover; }
+#playall { margin-top: 14px; }
+#playall[hidden] { display: none; }

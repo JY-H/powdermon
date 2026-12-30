@@ -1,6 +1,6 @@
 // Webcams on the cards. A camera loads only when its card comes near the screen and
 // stops when it leaves, so the page stays light however many resorts have one.
-import { esc } from './util.js';
+import { $, esc } from './util.js';
 
 const youtube = (id) => `https://www.youtube.com/embed/${encodeURIComponent(id)}?mute=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
 const SOURCES = {
@@ -33,41 +33,75 @@ function mount(box, resort) {
     return;
   }
   screen.innerHTML = `<iframe src="${esc(SOURCES[type](cam.id))}" title="${esc(title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"${type === 'hdrelay' ? ' sandbox="allow-scripts"' : ''}></iframe>`;
-  if (type === 'youtube') screen.firstChild.onload = () => { for (const wait of [0, 700, 2000]) setTimeout(playOne, wait); };
+  if (type === 'youtube') {
+    // The player ignores commands until it is ready, which it isn't yet when the frame loads.
+    const frame = screen.firstChild;
+    frame.onload = () => { for (const wait of [0, 700, 2000, 4000]) setTimeout(() => { choose(); if (all || frame === playing) tell(frame, 'playVideo'); }, wait); };
+  }
 }
 
 const tell = (frame, func) => frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
 
 let playing = null;
-/** YouTube allows one self-starting player at a time, fully on screen: use the one nearest the middle. */
-function playOne() {
-  const frames = [...document.querySelectorAll('.screen.youtube iframe')];
+let all = false; // the visitor pressed "Play all"
+
+/**
+ * YouTube's rules let only one player start by itself, and only while it is on screen,
+ * so pick the one nearest the middle. More may play once the visitor asks for it.
+ */
+function choose() {
+  if (all) return;
   const middle = innerHeight / 2;
-  const best = calm.matches || document.hidden || document.querySelector('dialog[open]') ? null : frames
+  const best = calm.matches || document.hidden || document.querySelector('dialog[open]') ? null : [...document.querySelectorAll('.screen.youtube iframe')]
     .map((frame) => ({ frame, box: frame.getBoundingClientRect() }))
     .filter(({ box }) => box.top >= 0 && box.bottom <= innerHeight)
     .sort((a, b) => Math.abs((a.box.top + a.box.bottom) / 2 - middle) - Math.abs((b.box.top + b.box.bottom) / 2 - middle) || a.box.left - b.box.left)[0]?.frame;
-  if (playing && playing !== best && playing.isConnected) tell(playing, 'pauseVideo');
+  // Leave the current one alone, so a cam the visitor paused stays paused.
+  if ((best ?? null) === playing) return;
+  if (playing?.isConnected) tell(playing, 'pauseVideo');
   playing = best ?? null;
   if (playing) tell(playing, 'playVideo');
 }
 
+const button = $('playall');
+function label() {
+  const count = document.querySelectorAll('.screen.youtube').length;
+  button.hidden = count < 2;
+  button.textContent = all ? '❚❚ Pause YouTube cams' : `▶ Play all ${count} YouTube cams`;
+}
+button.onclick = () => {
+  all = !all;
+  for (const box of document.querySelectorAll('.cam[data-resort]')) {
+    const screen = box.querySelector('.screen.youtube');
+    if (!screen) continue;
+    if (all && !screen.firstChild) mount(box, find(box));
+    else if (screen.firstChild) tell(screen.firstChild, all ? 'playVideo' : 'pauseVideo');
+  }
+  playing = null;
+  label();
+};
+
 let settle;
-const later = () => { clearTimeout(settle); settle = setTimeout(playOne, 250); };
+const later = () => { clearTimeout(settle); settle = setTimeout(choose, 250); };
 addEventListener('scroll', later, { passive: true });
 addEventListener('resize', later);
 document.addEventListener('visibilitychange', later);
 
 let watcher;
+let known = [];
+const find = (box) => known.find((r) => r.id === box.dataset.resort);
+
 /** Call after drawing the cards. */
 export function startCams(resorts) {
   watcher?.disconnect();
-  const find = (box) => resorts.find((r) => r.id === box.dataset.resort);
+  known = resorts;
+  all = false;
+  playing = null;
   watcher = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       const screen = target.querySelector('.screen');
       if (isIntersecting && !screen.firstChild) mount(target, find(target));
-      else if (!isIntersecting) screen.replaceChildren();
+      else if (!isIntersecting && !(all && screen.matches('.youtube'))) screen.replaceChildren();
     }
     later();
   }, { rootMargin: '150px' });
@@ -75,5 +109,6 @@ export function startCams(resorts) {
     watcher.observe(box);
     box.querySelector('select').onchange = (e) => { chosen[box.dataset.resort] = Number(e.target.value); mount(box, find(box)); };
   }
+  label();
 }
 export const recheckCams = later;
