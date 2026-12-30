@@ -1,7 +1,7 @@
 // The trail map drawer. The map always has a light, snowy background, like a
 // printed trail map, so that green, blue and black mean what skiers expect.
 import { matchTrails } from './match.js';
-import { degrees, feet, lineStats } from './slope.js';
+import { degrees, feet, lineStats, uphill } from './slope.js';
 import { $, ago, esc } from './util.js';
 
 const LEVELS = {
@@ -75,11 +75,9 @@ function draw(body, resort, map) {
     <div id="trail" class="trail" role="status"><p class="muted">Tap or click a trail for its ${list ? 'status and ' : ''}gradient. Turn the map with ↺ and ↻, ${matchMedia('(pointer: coarse)').matches ? 'or by twisting two fingers' : 'or by holding Shift while you drag'}.</p></div>
     ${list ? `<p class="small muted">Solid: open. Faded: closed. Dashed: only part of it is open. Dotted: the resort’s list doesn’t mention it.</p>` : ''}
     <label class="small">Find a trail <select id="find"><option value="">Choose…</option></select></label>
-    <p class="small muted">Trails and difficulty © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, with its ratings converted to the US scale. A resort may rate a trail differently. Gradients are worked out from USGS elevation data. The red needle points north, and contour lines are ${feet(40)} ft apart.</p>`;
+    <p class="small muted">Trails and difficulty © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, with its ratings converted to the US scale. A resort may rate a trail differently. Gradients are worked out from USGS elevation data. The map opens with the top of the mountain at the top${uphill(map.trails).share < 0.85 ? ', as near as it can: this one has trails on several sides, so some run across or up the map' : ''}. The red needle points north, and contour lines are ${feet(40)} ft apart.</p>`;
 
   const svg = body.querySelector('.map');
-  // Wide mountains get a shorter frame, so phones don't show empty bands.
-  svg.style.aspectRatio = Math.max(0.8, W / H);
   const items = map.trails.map((t, i) => ({ t, i })).sort((a, b) => Boolean(b.t.area) - Boolean(a.t.area) || (statusOf(a.t) === 'open') - (statusOf(b.t) === 'open'));
   const cls = (t) => `l-${levelOf(t)} ${css[statusOf(t)]}${t.area ? ' area' : ''}`;
   svg.innerHTML = `<g id="world"><image href="trails/${encodeURIComponent(resort.id)}.png" width="${W}" height="${H}" preserveAspectRatio="none"/>
@@ -110,23 +108,38 @@ function draw(body, resort, map) {
 
   // The ground turns around the middle of the map. Labels are placed at the turned
   // spots instead of turning with it, so they stay upright.
-  let angle = 0; // degrees clockwise from north up
+  const up = uphill(map.trails);
+  let angle = -up.bearing; // degrees clockwise from north up; starts with the top of the mountain at the top
   const turned = ([x, y], by = angle) => {
     const a = (by * Math.PI) / 180, dx = x - W / 2, dy = y - H / 2;
     return [W / 2 + dx * Math.cos(a) - dy * Math.sin(a), H / 2 + dx * Math.sin(a) + dy * Math.cos(a)];
   };
 
-  // The whole mountain as it is turned now, padded to the shape of the frame.
+  // All the trails and lifts as they are turned now, with a margin, padded to the shape of the frame.
+  const ground = [...map.trails, ...map.lifts].flatMap((t) => t.line.map(xy));
+  const extent = () => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of ground) {
+      const [x, y] = turned(p);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) * 1.12, h: (y1 - y0) * 1.12 };
+  };
   const frame = () => {
     const ratio = svg.clientWidth / svg.clientHeight || 1.6;
-    const cos = Math.abs(Math.cos((angle * Math.PI) / 180)), sin = Math.abs(Math.sin((angle * Math.PI) / 180));
-    const w = Math.max(W * cos + H * sin, (W * sin + H * cos) * ratio), h = w / ratio;
-    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+    const e = extent();
+    const w = Math.max(e.w, e.h * ratio), h = w / ratio;
+    return { x: e.x - w / 2, y: e.y - h / 2, w, h };
   };
+  // Wide mountains get a shorter frame, so phones don't show empty bands.
+  const first = extent();
+  svg.style.aspectRatio = Math.max(0.8, first.w / first.h);
   let home = frame();
   let box = { ...home };
   const unit = () => box.w / svg.clientWidth; // metres per pixel
   function show() {
+    svg.querySelector('#world').setAttribute('transform', `rotate(${angle} ${W / 2} ${H / 2})`);
+    body.querySelector('.needle').style.transform = `rotate(${angle}deg)`;
     svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
     const u = unit();
     const placed = [];
@@ -154,8 +167,6 @@ function draw(body, resort, map) {
     angle = (((angle + by) % 360) + 360) % 360;
     home = frame();
     box = whole || box.w >= home.w ? { ...home } : { ...box, x: box.x + x - cx, y: box.y + y - cy };
-    svg.querySelector('#world').setAttribute('transform', `rotate(${angle} ${W / 2} ${H / 2})`);
-    body.querySelector('.needle').style.transform = `rotate(${angle}deg)`;
     show();
   }
 
@@ -188,7 +199,7 @@ function draw(body, resort, map) {
   const point = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
   for (const b of body.querySelectorAll('[data-zoom]')) b.onclick = () => {
     if (Number(b.dataset.zoom)) return zoom(Number(b.dataset.zoom));
-    turn(-angle);
+    turn(-up.bearing - angle);
     zoom(0.001);
   };
   for (const b of body.querySelectorAll('[data-turn]')) b.onclick = () => turn(Number(b.dataset.turn));
@@ -236,6 +247,7 @@ function draw(body, resort, map) {
     if (near.length) pick(near.reduce((a, b) => (b.away < a.away ? b : a)).i);
   });
   svg.addEventListener('pointercancel', (e) => fingers.delete(e.pointerId));
+  show();
   new ResizeObserver(() => { const whole = box.w === home.w; home = frame(); box = whole ? { ...home } : { ...box, h: box.w * (home.h / home.w) }; show(); }).observe(svg);
 }
 

@@ -20,3 +20,23 @@ export function lineStats({ elev, length }) {
 
 export const degrees = (percent) => Math.round((Math.atan(percent / 100) * 180) / Math.PI);
 export const feet = (m) => Math.round(m * FEET);
+
+/**
+ * Which way is up the mountain, as a compass bearing: the average direction of its
+ * trails from bottom to top, each counted by its drop so flat connecting trails matter
+ * little. `share` is how much of that skiing runs down the map once this way is at the top.
+ */
+export function uphill(trails) {
+  const climbs = [];
+  for (const { area, elev, line } of trails) {
+    if (area || !elev || elev.length < 2) continue;
+    const [low, high] = elev[0] < elev.at(-1) ? [line[0], line.at(-1)] : [line.at(-1), line[0]];
+    const x = (high[0] - low[0]) * Math.cos((low[1] * Math.PI) / 180), y = high[1] - low[1];
+    const far = Math.hypot(x, y);
+    if (far) climbs.push({ x: x / far, y: y / far, drop: Math.abs(elev[0] - elev.at(-1)) });
+  }
+  const add = (of) => climbs.reduce((s, c) => s + of(c) * c.drop, 0);
+  const x = add((c) => c.x), y = add((c) => c.y);
+  if (!Math.hypot(x, y)) return { bearing: 0, share: 0 };
+  return { bearing: (Math.atan2(x, y) * 180) / Math.PI, share: add((c) => Number(c.x * x + c.y * y > 0)) / add(() => 1) };
+}

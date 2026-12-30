@@ -4,7 +4,7 @@ import { collectStatus } from '../build.js';
 import { parseTrails } from '../lib/trails.js';
 import { readSensors, readWeather, sum } from '../public/conditions.js';
 import { matchTrails } from '../public/match.js';
-import { degrees, lineStats } from '../public/slope.js';
+import { degrees, lineStats, uphill } from '../public/slope.js';
 
 test('splits weather at today', () => {
   const time = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
@@ -55,4 +55,18 @@ test('a failed status check keeps the earlier list and says so', async () => {
   const earlier = { a: { trails: [{ name: 'X', status: 'open' }], checkedAt: '2026-12-29T12:00:00Z', error: null } };
   const status = await collectStatus(resorts, earlier, async () => { throw new Error('down'); });
   assert.deepEqual(status, { a: { ...earlier.a, error: 'down' } });
+});
+
+test('finds which way is up the mountain, whichever way a trail was drawn', () => {
+  // Two trails climb south, one drawn from the bottom and one from the top; a small one climbs north.
+  const trails = [
+    { line: [[-111, 40.02], [-111, 40]], elev: [2000, 2500] },
+    { line: [[-111, 40], [-111, 40.02]], elev: [2500, 2000] },
+    { line: [[-111, 40], [-111, 40.01]], elev: [2400, 2500] },
+    { area: true, line: [[-111, 40], [-110, 41]] },
+  ];
+  const { bearing, share } = uphill(trails);
+  assert.equal(Math.round(Math.abs(bearing)), 180);
+  assert.equal(share.toFixed(2), '0.91');
+  assert.deepEqual(uphill([]), { bearing: 0, share: 0 });
 });

@@ -33,6 +33,8 @@ Resorts whose terms or camera provider rule out showing webcams on other sites o
 
 `node tools/build-trails.js resort-id` downloads a resort's trails and lifts from OpenStreetMap and works out slopes from open elevation data. Set `osm` for the resort in `public/resorts.json` first, and use `rename` for trail names misspelled on OpenStreetMap. OpenStreetMap's difficulty scale is converted like this: novice and easy are green, intermediate is blue, advanced is black, and expert and freeride are double black.
 
+A map opens turned so that most of the skiing, counted by vertical drop, runs down it (`uphill` in `public/slope.js`).
+
 The steepest stretch is measured over about 100 m (330 ft), so a short pitch can be steeper than the number shown.
 
 Trail data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/). Elevation is from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), which uses USGS 3DEP data in the United States.
