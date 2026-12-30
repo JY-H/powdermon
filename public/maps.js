@@ -229,11 +229,25 @@ function draw(body, resort, map) {
   svg.addEventListener('pointerup', (e) => {
     fingers.delete(e.pointerId);
     if (moved >= 5) return;
-    const hit = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.dataset?.hit);
-    if (hit) pick(Number(hit.dataset.hit));
+    // Trails run close together, so take the nearest of those under the pointer, and open areas last.
+    const spot = turned(point(e), -angle);
+    const near = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => el.dataset?.hit).map((el) => Number(el.dataset.hit))
+      .map((i) => ({ i, away: map.trails[i].area ? Infinity : distance(spot, map.trails[i].line.map(xy)) }));
+    if (near.length) pick(near.reduce((a, b) => (b.away < a.away ? b : a)).i);
   });
   svg.addEventListener('pointercancel', (e) => fingers.delete(e.pointerId));
   new ResizeObserver(() => { const whole = box.w === home.w; home = frame(); box = whole ? { ...home } : { ...box, h: box.w * (home.h / home.w) }; show(); }).observe(svg);
+}
+
+/** How far a point is from a line, in the line's units. */
+function distance([x, y], line) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay;
+    const f = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - ax - f * dx, y - ay - f * dy));
+  }
+  return best;
 }
 
 const STATUS = {
