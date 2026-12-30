@@ -15,6 +15,9 @@
   --muted: light-dark(#5c6166, #a3a3a3);
   --line: light-dark(#dde1e5, #303234);
   --snow: light-dark(#257de0, #338ced);
+  --closed: light-dark(#a3a8ad, #6b6f73);
+  --hold: light-dark(#c85a1b, #e76624);
+  --pick: light-dark(#6a4ce2, #b7a9ff);
   --warn: light-dark(#8a4b00, #f0b35a);
 }
 * { box-sizing: border-box; }
@@ -64,9 +67,39 @@ article { background: var(--surface); border: 1px solid var(--line); border-radi
 .day:nth-child(-n+3) .tip { left: 0; transform: none; }
 .day:nth-last-child(-n+3) .tip { left: auto; right: 0; transform: none; }
 .axis { display: flex; justify-content: space-between; margin-top: 4px; }
-.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; }
+.links { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; }
 .links a { color: var(--snow); }
 @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } .controls label { margin-left: 0; } }
+#maps { width: min(1000px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+#maps::backdrop { background: rgb(0 0 0 / .5); }
+#maps[open] { display: flex; flex-direction: column; }
+.maphead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.maphead h2 { margin: 0 auto 0 0; }
+.mapbody { flex: 1; overflow: auto; padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 12px; }
+.mapbody > * { flex: none; }
+.mapbody img { width: 100%; border-radius: 8px; background: #fff; }
+.plot { position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--page); overflow: hidden; }
+.plot svg { display: block; width: 100%; height: min(62dvh, 640px); touch-action: none; cursor: grab; user-select: none; }
+.plot .zoom { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.plot path, .key path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.t-open { stroke: var(--snow); stroke-width: 3.5; }
+.t-partly { stroke: var(--snow); stroke-width: 3; stroke-dasharray: 7 6; }
+.t-hold { stroke: var(--hold); stroke-width: 3; stroke-dasharray: 2 5; }
+.t-closed { stroke: var(--closed); stroke-width: 1.8; }
+.t-none { stroke: var(--closed); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.t-plain { stroke: var(--muted); stroke-width: 2; }
+.t-lift { stroke: var(--ink); stroke-width: 1.2; opacity: .7; }
+.plot path.area { fill: currentColor; fill-opacity: .1; stroke-width: 1; }
+.plot path.area.t-open { color: var(--snow); }
+.plot path.area:not(.t-open) { color: var(--closed); }
+.plot path.hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.plot path.picked { stroke: var(--pick); stroke-width: 6; stroke-dasharray: none; }
+.plot text { fill: var(--ink); paint-order: stroke; stroke: var(--page); stroke-width: 3px; stroke-linejoin: round; text-anchor: middle; pointer-events: none; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.names button { padding: 2px 9px; font-size: 13px; }
+.names button:disabled { cursor: default; color: var(--muted); border-style: dashed; }
 </style>
 </head>
 <body>
@@ -88,8 +121,9 @@ article { background: var(--surface); border: 1px solid var(--line); border-radi
     </label>
   </div>
   <div id="groups"></div>
-  <p class="muted small" style="margin-top:36px">Snow, lift and forecast figures and webcam stills come from OnTheSnow, which collects them from the resorts. Check the resort's own report before you drive.</p>
+  <p class="muted small" style="margin-top:36px">Snow, lift and forecast figures, webcam stills and resort maps come from OnTheSnow, which collects them from the resorts. Check the resort's own report before you drive.</p>
 </main>
+<dialog id="maps" aria-labelledby="maptitle"></dialog>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -146,7 +180,7 @@ function camera(r) {
 
 function card(r) {
   const d = r.data;
-  const links = `<div class="links small"><a href="${esc(r.report)}" target="_blank" rel="noopener">Resort report</a>${r.cams ? `<a href="${esc(r.cams)}" target="_blank" rel="noopener">Resort webcams</a>` : ''}<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">OnTheSnow</a></div>`;
+  const links = `<div class="links small"><button data-maps="${esc(r.id)}">Trail maps</button><a href="${esc(r.report)}" target="_blank" rel="noopener">Resort report</a>${r.cams ? `<a href="${esc(r.cams)}" target="_blank" rel="noopener">Resort webcams</a>` : ''}<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">OnTheSnow</a></div>`;
   const title = (status) => `<div class="title"><h3>${esc(r.name)}</h3><span class="small muted">${r.ikon ? 'Ikon' : 'Not on Ikon'}${status}</span></div>`;
   if (!d) {
     const why = r.error ? `Couldn’t load this report: ${r.error}` : 'Waiting for the first report.';
@@ -217,6 +251,8 @@ document.addEventListener('click', (e) => {
     prefs.region = b.dataset.region;
     save();
     document.querySelector(`[data-region="${prefs.region}"]`).focus();
+  } else if (b?.dataset.maps) {
+    openMaps(allResorts().find((r) => r.id === b.dataset.maps));
   } else if (b?.dataset.cam) {
     const id = b.dataset.cam;
     camIndex[id] = (camIndex[id] ?? 0) + 1;
@@ -235,5 +271,6 @@ $('refresh').addEventListener('click', async (e) => {
 load();
 setInterval(load, 5 * 60 * 1000);
 </script>
+<script src="/trails.js"></script>
 </body>
 </html>

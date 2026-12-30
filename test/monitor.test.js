@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { extractResort, normalize } from '../lib/onthesnow.js';
+import { matchTrails } from '../lib/match.js';
 import { Store } from '../lib/store.js';
+import { parseTrails } from '../lib/trails.js';
 
 const NOW = Date.parse('2026-12-30T16:00:00Z');
 const cam = (date, image = 'https://ots-webcams.s3.amazonaws.com/1/2/xl.jpg') => ({ title: ' Peak ', date, image });
@@ -68,4 +70,26 @@ test('a failed fetch keeps the last good report and records the error', async ()
   assert.equal(store.reports.a.data.new24, 5);
   assert.equal(store.reports.a.error, 'down');
   assert.equal(JSON.parse(await readFile(file, 'utf8')).reports.a.data.new24, 5);
+});
+
+test('matches trail names that the two sources write differently', () => {
+  const list = [
+    { name: 'East Fall - Upper', status: 'open' }, { name: 'East Fall - Lower', status: 'closed' },
+    { name: 'Whiteway', status: 'open' }, { name: 'Cruiser', status: 'hold' }, { name: 'Secret', status: 'open' },
+  ];
+  const { statuses, unmapped, onMap } = matchTrails(['Upper East Fall', 'East Fall', 'White Way', 'Lower Cruiser', 'Middle East Fall', null], list);
+  assert.deepEqual(statuses, { 'Upper East Fall': 'open', 'East Fall': 'partly open', 'White Way': 'open', 'Lower Cruiser': 'hold' });
+  assert.deepEqual(unmapped.map((t) => t.name), ['Secret']);
+  assert.deepEqual(onMap.Whiteway, ['White Way']);
+});
+
+test('reads trail lists and refuses a page without one', () => {
+  const powdr = JSON.stringify([
+    { name: 'Far East', status: 'expected', season: 'winter', type: 'alpine_trail', include: true },
+    { name: 'Bike', status: 'open', season: 'summer', type: 'mountain_bike_trail', include: true },
+  ]);
+  assert.deepEqual(parseTrails('powdr', powdr), [{ name: 'Far East', status: 'closed' }]);
+  const row = (n, s, type = 'alpine_trail') => `<div class="trail-row" data-type="${type}" data-trail-status="${s}"><b></b><span class="trail-name">${n}</span></div>`;
+  assert.deepEqual(parseTrails('killington', row('Bob&#8217;s', 'open') + row('Cat', 'hold') + row('Skin track', 'open', 'uphill_trail')), [{ name: 'Bob’s', status: 'open' }, { name: 'Cat', status: 'hold' }]);
+  assert.throws(() => parseTrails('killington', '<html></html>'), /No trails/);
 });

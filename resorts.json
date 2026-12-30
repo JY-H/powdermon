@@ -3,48 +3,48 @@
     {
       "id": "pa", "name": "Pennsylvania", "timezone": "America/New_York",
       "resorts": [
-        { "id": "blue-mountain", "name": "Blue Mountain", "ikon": true, "source": "pennsylvania/blue-mountain-ski-area", "report": "https://www.skibluemt.com/", "cams": "https://www.skibluemt.com/mountain-cams/" },
-        { "id": "camelback", "name": "Camelback", "ikon": true, "source": "pennsylvania/camelback-mountain-resort", "report": "https://www.camelbackresort.com/snow-report-conditions" }
+        { "id": "blue-mountain", "name": "Blue Mountain", "ikon": true, "source": "pennsylvania/blue-mountain-ski-area", "report": "https://www.skibluemt.com/", "cams": "https://www.skibluemt.com/mountain-cams/", "dailySheet": "https://www.skibluemt.com/mountain-cams/", "osm": ["way/390536570"] },
+        { "id": "camelback", "name": "Camelback", "ikon": true, "source": "pennsylvania/camelback-mountain-resort", "report": "https://www.camelbackresort.com/snow-report-conditions", "osm": ["way/52067284"] }
       ]
     },
     {
       "id": "ny-nj", "name": "New York and New Jersey", "timezone": "America/New_York",
       "note": "Ikon has no resorts in either state this season, so these are nearby alternatives on other passes.",
       "resorts": [
-        { "id": "hunter", "name": "Hunter, NY", "ikon": false, "source": "new-york/hunter-mountain", "report": "https://www.huntermtn.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx", "cams": "https://www.huntermtn.com/the-mountain/mountain-conditions/mountain-cams.aspx" },
-        { "id": "windham", "name": "Windham, NY", "ikon": false, "source": "new-york/windham-mountain", "report": "https://www.windhammountainclub.com/mountain-report/", "cams": "https://www.windhammountainclub.com/mountain-cam/" },
-        { "id": "mountain-creek", "name": "Mountain Creek, NJ", "ikon": false, "source": "new-jersey/mountain-creek-resort", "report": "https://mountaincreek.com/skiing-riding/mountain-report/snow-overview/", "cams": "https://mountaincreek.com/skiing-riding/mountain-report/live-cam/" }
+        { "id": "hunter", "name": "Hunter, NY", "ikon": false, "source": "new-york/hunter-mountain", "report": "https://www.huntermtn.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx", "cams": "https://www.huntermtn.com/the-mountain/mountain-conditions/mountain-cams.aspx", "osm": ["bbox/42.1952,-74.2440,42.2115,-74.2062"] },
+        { "id": "windham", "name": "Windham, NY", "ikon": false, "source": "new-york/windham-mountain", "report": "https://www.windhammountainclub.com/mountain-report/", "cams": "https://www.windhammountainclub.com/mountain-cam/", "trails": {"reader": "windham", "url": "https://www.windhammountainclub.com/mountain-report/"}, "osm": ["relation/14336718"] },
+        { "id": "mountain-creek", "name": "Mountain Creek, NJ", "ikon": false, "source": "new-jersey/mountain-creek-resort", "report": "https://mountaincreek.com/skiing-riding/mountain-report/snow-overview/", "cams": "https://mountaincreek.com/skiing-riding/mountain-report/live-cam/", "trails": {"reader": "mountainCreek", "url": "https://mountaincreek.com/skiing-riding/mountain-report/snow-overview/"}, "osm": ["way/972064114"] }
       ]
     },
     {
       "id": "vt", "name": "Vermont", "timezone": "America/New_York",
       "resorts": [
-        { "id": "killington", "name": "Killington", "ikon": true, "source": "vermont/killington-resort", "report": "https://killington.com/mountain-report", "cams": "https://killington.com/webcams" },
-        { "id": "pico", "name": "Pico", "ikon": true, "source": "vermont/pico-mountain-at-killington", "report": "https://picomountain.com/mountain-report", "cams": "https://picomountain.com/webcams" },
-        { "id": "stratton", "name": "Stratton", "ikon": true, "source": "vermont/stratton-mountain", "report": "https://www.stratton.com/the-mountain/mountain-report", "cams": "https://www.stratton.com/the-mountain/webcams" },
-        { "id": "sugarbush", "name": "Sugarbush", "ikon": true, "source": "vermont/sugarbush", "report": "https://www.sugarbush.com/mountain/conditions", "cams": "https://www.sugarbush.com/mountain/webcams" }
+        { "id": "killington", "name": "Killington", "ikon": true, "source": "vermont/killington-resort", "report": "https://killington.com/mountain-report", "cams": "https://killington.com/webcams", "trails": {"reader": "killington", "url": "https://killington.com/lifts-and-trails-status"}, "osm": ["way/1228774360"] },
+        { "id": "pico", "name": "Pico", "ikon": true, "source": "vermont/pico-mountain-at-killington", "report": "https://picomountain.com/mountain-report", "cams": "https://picomountain.com/webcams", "trails": {"reader": "killington", "url": "https://picomountain.com/lifts-and-trails-status"}, "osm": ["way/1094586461"] },
+        { "id": "stratton", "name": "Stratton", "ikon": true, "source": "vermont/stratton-mountain", "report": "https://www.stratton.com/the-mountain/mountain-report", "cams": "https://www.stratton.com/the-mountain/webcams", "osm": ["way/682228180", "way/1367311040"] },
+        { "id": "sugarbush", "name": "Sugarbush", "ikon": true, "source": "vermont/sugarbush", "report": "https://www.sugarbush.com/mountain/conditions", "cams": "https://www.sugarbush.com/mountain/webcams", "osm": ["way/1094579154"] }
       ]
     },
     {
       "id": "slc", "name": "Salt Lake City", "timezone": "America/Denver",
       "resorts": [
-        { "id": "alta", "name": "Alta", "ikon": true, "source": "utah/alta-ski-area", "report": "https://www.alta.com/weather", "cams": "https://www.alta.com/weather#mountain-cams" },
-        { "id": "snowbird", "name": "Snowbird", "ikon": true, "source": "utah/snowbird", "report": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/", "cams": "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/" },
-        { "id": "brighton", "name": "Brighton", "ikon": true, "source": "utah/brighton-resort", "report": "https://www.brightonresort.com/conditions" },
-        { "id": "solitude", "name": "Solitude", "ikon": true, "source": "utah/solitude-mountain-resort", "report": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", "cams": "https://www.solitudemountain.com/mountain-and-village/webcams" },
-        { "id": "deer-valley", "name": "Deer Valley", "ikon": true, "source": "utah/deer-valley-resort", "report": "https://www.deervalley.com/explore-the-mountain/mountain-report", "cams": "https://www.deervalley.com/explore-the-mountain/webcams" },
-        { "id": "snowbasin", "name": "Snowbasin", "ikon": true, "source": "utah/snowbasin", "report": "https://www.snowbasin.com/the-mountain/mountain-report/", "cams": "https://www.snowbasin.com/the-mountain/web-cams/" }
+        { "id": "alta", "name": "Alta", "ikon": true, "source": "utah/alta-ski-area", "report": "https://www.alta.com/weather", "cams": "https://www.alta.com/weather#mountain-cams", "trails": {"reader": "alta", "url": "https://www.alta.com/lift-terrain-status"}, "osm": ["way/1023308077"] },
+        { "id": "snowbird", "name": "Snowbird", "ikon": true, "source": "utah/snowbird", "report": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/", "cams": "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/", "trails": {"reader": "powdr", "url": "https://api.snowbird.com/api/v1/dor/drupal/trails"}, "osm": ["way/1023308078"] },
+        { "id": "brighton", "name": "Brighton", "ikon": true, "source": "utah/brighton-resort", "report": "https://www.brightonresort.com/conditions", "osm": ["way/682230007"] },
+        { "id": "solitude", "name": "Solitude", "ikon": true, "source": "utah/solitude-mountain-resort", "report": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", "cams": "https://www.solitudemountain.com/mountain-and-village/webcams", "osm": ["way/682230006"] },
+        { "id": "deer-valley", "name": "Deer Valley", "ikon": true, "source": "utah/deer-valley-resort", "report": "https://www.deervalley.com/explore-the-mountain/mountain-report", "cams": "https://www.deervalley.com/explore-the-mountain/webcams", "osm": ["way/682241434"] },
+        { "id": "snowbasin", "name": "Snowbasin", "ikon": true, "source": "utah/snowbasin", "report": "https://www.snowbasin.com/the-mountain/mountain-report/", "cams": "https://www.snowbasin.com/the-mountain/web-cams/", "trails": {"reader": "snowbasin", "url": "https://www.snowbasin.com/the-mountain/mountain-report/"}, "osm": ["way/1201185853"] }
       ]
     },
     {
       "id": "co", "name": "Colorado", "timezone": "America/Denver",
       "resorts": [
-        { "id": "a-basin", "name": "Arapahoe Basin", "ikon": true, "source": "colorado/arapahoe-basin-ski-area", "report": "https://www.arapahoebasin.com/snow-report/", "cams": "https://www.arapahoebasin.com/mountain-cams/" },
-        { "id": "aspen", "name": "Aspen Snowmass", "ikon": true, "source": "colorado/aspen-snowmass", "report": "https://www.aspensnowmass.com/four-mountains/snow-report", "cams": "https://www.aspensnowmass.com/four-mountains/mountain-cams" },
-        { "id": "copper", "name": "Copper Mountain", "ikon": true, "source": "colorado/copper-mountain-resort", "report": "https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/", "cams": "https://www.coppercolorado.com/the-mountain/webcams/" },
-        { "id": "eldora", "name": "Eldora", "ikon": true, "source": "colorado/eldora-mountain-resort", "report": "https://www.eldora.com/the-mountain/current-conditions/snow-report-weather/", "cams": "https://www.eldora.com/the-mountain/current-conditions/webcams/" },
-        { "id": "steamboat", "name": "Steamboat", "ikon": true, "source": "colorado/steamboat", "report": "https://www.steamboat.com/the-mountain/mountain-report", "cams": "https://www.steamboat.com/the-mountain/live-cams" },
-        { "id": "winter-park", "name": "Winter Park", "ikon": true, "source": "colorado/winter-park-resort", "report": "https://www.winterparkresort.com/the-mountain/mountain-report", "cams": "https://www.winterparkresort.com/the-mountain/mountain-cams" }
+        { "id": "a-basin", "name": "Arapahoe Basin", "ikon": true, "source": "colorado/arapahoe-basin-ski-area", "report": "https://www.arapahoebasin.com/snow-report/", "cams": "https://www.arapahoebasin.com/mountain-cams/", "osm": ["way/461239598"] },
+        { "id": "aspen", "name": "Aspen Snowmass", "ikon": true, "source": "colorado/aspen-snowmass", "report": "https://www.aspensnowmass.com/four-mountains/snow-report", "cams": "https://www.aspensnowmass.com/four-mountains/mountain-cams", "osm": ["way/530531925", "way/530531926", "way/530538581", "way/1144096092"] },
+        { "id": "copper", "name": "Copper Mountain", "ikon": true, "source": "colorado/copper-mountain-resort", "report": "https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/", "cams": "https://www.coppercolorado.com/the-mountain/webcams/", "trails": {"reader": "powdr", "url": "https://api.coppercolorado.com/api/v1/dor/drupal/trails"}, "osm": ["way/531005986"] },
+        { "id": "eldora", "name": "Eldora", "ikon": true, "source": "colorado/eldora-mountain-resort", "report": "https://www.eldora.com/the-mountain/current-conditions/snow-report-weather/", "cams": "https://www.eldora.com/the-mountain/current-conditions/webcams/", "trails": {"reader": "powdr", "url": "https://api.eldora.com/api/v1/dor/drupal/trails"}, "osm": ["way/427517284"] },
+        { "id": "steamboat", "name": "Steamboat", "ikon": true, "source": "colorado/steamboat", "report": "https://www.steamboat.com/the-mountain/mountain-report", "cams": "https://www.steamboat.com/the-mountain/live-cams", "osm": ["way/530998526"] },
+        { "id": "winter-park", "name": "Winter Park", "ikon": true, "source": "colorado/winter-park-resort", "report": "https://www.winterparkresort.com/the-mountain/mountain-report", "cams": "https://www.winterparkresort.com/the-mountain/mountain-cams", "osm": ["way/460246666"] }
       ]
     }
   ]
