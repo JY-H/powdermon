@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Webcam</title>
+<style>body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="cam"></div>
+<!-- The camera company's player runs in its own sandboxed frame, away from the page. -->
+<script src="https://manage.hdrelay.com/js/hdrelay.js"></script>
+<script>HDRelay.create({ target: 'cam', id: new URLSearchParams(location.search).get('id') });</script>
+</html>

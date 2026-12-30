@@ -17,8 +17,6 @@ const levelOf = (t) => LEVEL_OF[t.difficulty] ?? 'unrated';
 const COLOR = { green: 'Green', blue: 'Blue', black: 'Black', double: 'Double black', unrated: 'Unrated' };
 
 const drawer = $('maps');
-// Emptying the drawer also stops a playing webcam.
-drawer.addEventListener('close', () => { if (!drawer.open) drawer.innerHTML = ''; });
 drawer.addEventListener('click', (e) => { if (e.target === drawer || e.target.closest('[data-close]')) drawer.close(); });
 
 export async function openMaps(resort) {

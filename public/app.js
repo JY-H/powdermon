@@ -1,6 +1,6 @@
 import { loadSensors, loadWeather, sum } from './conditions.js';
 import { openMaps } from './maps.js';
-import { openCams } from './cams.js';
+import { camBox, recheckCams, startCams } from './cams.js';
 import { $, ago, dayName, esc, inch } from './util.js';
 
 const prefs = { region: 'all', sort: 'list' };
@@ -46,6 +46,7 @@ function card(r) {
     : `–<small>${r.sensor ? 'no reading' : 'no sensor nearby'}</small>`;
   return `<article id="${esc(r.id)}">
     <div class="title"><h3>${esc(r.name)}</h3><span class="small muted">${r.ikon ? 'Ikon' : 'Not on Ikon'}</span></div>
+    ${camBox(r)}
     <dl class="stats num">
       <div><dt>Last 2 days</dt><dd>${r.weather ? inch(sum(r.weather.past.slice(-2))) : '–'}</dd></div>
       <div><dt>Next 7 days</dt><dd>${r.weather ? inch(sum(r.weather.next)) : '–'}</dd></div>
@@ -53,7 +54,7 @@ function card(r) {
     </dl>
     ${r.weather ? bars(r) : ''}
     <p class="small muted num">${trailLine(r)}${today ? `Today ${Math.round(today.low)}° to ${Math.round(today.high)}°F near the top.` : ''}</p>
-    <div class="links small"><button data-maps="${esc(r.id)}">Trail map</button>${r.live ? `<button data-cams="${esc(r.id)}"><span class="dot"></span>Live cams</button>` : r.cams ? `<a class="live" href="${esc(r.cams)}" target="_blank" rel="noopener">Webcams ↗</a>` : ''}${link(r.report, 'Resort report')}</div></article>`;
+    <div class="links small"><button data-maps="${esc(r.id)}">Trail map</button>${r.cams ? `<a class="live" href="${esc(r.cams)}" target="_blank" rel="noopener">Webcams ↗</a>` : ''}${link(r.report, 'Resort report')}</div></article>`;
 }
 
 function leaders() {
@@ -75,6 +76,7 @@ function render() {
     const list = resorts.filter((r) => r.group === g.id);
     return `<h2>${esc(g.name)}</h2>${g.note ? `<p class="small muted">${esc(g.note)}</p>` : ''}<div class="grid">${(score[prefs.sort] ? ranked(list, prefs.sort) : list).map(card).join('')}</div>`;
   }).join('');
+  startCams(resorts);
   $('problems').innerHTML = Object.values(problems).map((p) => `<p class="warn">⚠ ${esc(p)}</p>`).join('');
   $('updated').textContent = checkedAt ? `Weather checked ${ago(checkedAt)}` : 'Loading…';
 }
@@ -110,9 +112,12 @@ document.addEventListener('click', (e) => {
     prefs.region = b.dataset.region;
     save();
     document.querySelector(`[data-region="${prefs.region}"]`).focus();
-  } else if (b?.dataset.cams) openCams(resorts.find((r) => r.id === b.dataset.cams));
-  else if (b?.dataset.maps) openMaps(resorts.find((r) => r.id === b.dataset.maps));
+  } else if (b?.dataset.maps) {
+    openMaps(resorts.find((r) => r.id === b.dataset.maps));
+    recheckCams();
+  }
 });
+$('maps').addEventListener('close', recheckCams);
 $('sort').addEventListener('change', (e) => { prefs.sort = e.target.value; save(); });
 
 groups = (await (await fetch('resorts.json')).json()).groups;

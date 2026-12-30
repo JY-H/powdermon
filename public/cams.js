@@ -1,23 +1,79 @@
-// Live webcams: the resorts' own YouTube streams, which YouTube lets other sites show.
-// Nothing loads from YouTube until someone opens a camera.
-import { $, esc } from './util.js';
+// Webcams on the cards. A camera loads only when its card comes near the screen and
+// stops when it leaves, so the page stays light however many resorts have one.
+import { esc } from './util.js';
 
-export function openCams(resort) {
-  const drawer = $('maps');
-  drawer.innerHTML = `<div class="maphead"><h2 id="maptitle">${esc(resort.name)} live cams</h2><button data-close>Close</button></div>
-    <div class="mapbody">
-      <iframe class="player" title="" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <div class="camlist" role="group" aria-label="Cameras">${resort.live.map((c) => `<button data-cam="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>
-      <p class="small muted">Live from ${esc(resort.name)}’s YouTube channel. If a camera is down, try the <a href="${esc(resort.cams)}" target="_blank" rel="noopener">resort’s webcam page</a>.</p>
-    </div>`;
-  const player = drawer.querySelector('.player');
-  const buttons = [...drawer.querySelectorAll('[data-cam]')];
-  const show = (button) => {
-    player.title = `${button.textContent} live cam`;
-    player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(button.dataset.cam)}?autoplay=1&mute=1&playsinline=1`;
-    for (const b of buttons) b.setAttribute('aria-pressed', b === button);
-  };
-  for (const b of buttons) b.onclick = () => show(b);
-  show(buttons[0]);
-  drawer.showModal();
+const youtube = (id) => `https://www.youtube.com/embed/${encodeURIComponent(id)}?mute=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
+const SOURCES = {
+  youtube,
+  wetmet: (id) => `https://api.wetmet.net/widgets/stream/frame.php?uid=${encodeURIComponent(id)}`,
+  hdrelay: (id) => `hdrelay.html?id=${encodeURIComponent(id)}`,
+};
+const typeOf = (cam) => cam.type ?? 'youtube';
+const chosen = {}; // resort id -> camera picked in this visit
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+export function camBox(r) {
+  if (!r.live) return `<div class="cam"><a class="screen away" href="${esc(r.cams)}" target="_blank" rel="noopener">See ${esc(r.name)}’s webcams ↗</a></div>`;
+  const still = typeOf(r.live[0]) === 'image';
+  const options = r.live.map((c, i) => `<option value="${i}"${i === (chosen[r.id] ?? 0) ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  return `<div class="cam" data-resort="${esc(r.id)}"><div class="screen ${typeOf(r.live[0])}"></div>
+    <label class="small muted">${still ? 'Webcam picture, updated every few minutes' : '<span class="dot"></span>Live cam'} <select>${options}</select></label></div>`;
 }
+
+function mount(box, resort) {
+  const cam = resort.live[chosen[resort.id] ?? 0];
+  const type = typeOf(cam);
+  const screen = box.querySelector('.screen');
+  const title = `${resort.name} webcam: ${cam.name}`;
+  if (type === 'image') {
+    // A new address every five minutes, so the browser fetches the new picture.
+    const src = `${cam.id}${cam.id.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / 300_000)}`;
+    screen.innerHTML = `<a href="${esc(resort.cams)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(title)}"></a>`;
+    screen.querySelector('img').onerror = () => { screen.textContent = 'This camera isn’t answering.'; };
+    return;
+  }
+  screen.innerHTML = `<iframe src="${esc(SOURCES[type](cam.id))}" title="${esc(title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"${type === 'hdrelay' ? ' sandbox="allow-scripts"' : ''}></iframe>`;
+  if (type === 'youtube') screen.firstChild.onload = () => { for (const wait of [0, 700, 2000]) setTimeout(playOne, wait); };
+}
+
+const tell = (frame, func) => frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
+
+let playing = null;
+/** YouTube allows one self-starting player at a time, fully on screen: use the one nearest the middle. */
+function playOne() {
+  const frames = [...document.querySelectorAll('.screen.youtube iframe')];
+  const middle = innerHeight / 2;
+  const best = calm.matches || document.hidden || document.querySelector('dialog[open]') ? null : frames
+    .map((frame) => ({ frame, box: frame.getBoundingClientRect() }))
+    .filter(({ box }) => box.top >= 0 && box.bottom <= innerHeight)
+    .sort((a, b) => Math.abs((a.box.top + a.box.bottom) / 2 - middle) - Math.abs((b.box.top + b.box.bottom) / 2 - middle) || a.box.left - b.box.left)[0]?.frame;
+  if (playing && playing !== best && playing.isConnected) tell(playing, 'pauseVideo');
+  playing = best ?? null;
+  if (playing) tell(playing, 'playVideo');
+}
+
+let settle;
+const later = () => { clearTimeout(settle); settle = setTimeout(playOne, 250); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+document.addEventListener('visibilitychange', later);
+
+let watcher;
+/** Call after drawing the cards. */
+export function startCams(resorts) {
+  watcher?.disconnect();
+  const find = (box) => resorts.find((r) => r.id === box.dataset.resort);
+  watcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const screen = target.querySelector('.screen');
+      if (isIntersecting && !screen.firstChild) mount(target, find(target));
+      else if (!isIntersecting) screen.replaceChildren();
+    }
+    later();
+  }, { rootMargin: '150px' });
+  for (const box of document.querySelectorAll('.cam[data-resort]')) {
+    watcher.observe(box);
+    box.querySelector('select').onchange = (e) => { chosen[box.dataset.resort] = Number(e.target.value); mount(box, find(box)); };
+  }
+}
+export const recheckCams = later;

@@ -25,7 +25,9 @@ Only Alta, Snowbasin, Windham and Camelback are marked. Many resorts publish a l
 
 ## Webcams
 
-`live` in `public/resorts.json` lists a resort's own YouTube live streams, by video ID. If a resort restarts a stream, its ID changes and needs updating from the Live tab of its channel. Other resorts get a link to their webcam page.
+`live` in `public/resorts.json` lists a resort's cameras, shown on its card. They load only near the screen, muted, and YouTube plays one at a time, which its rules require. `type` is `wetmet`, `hdrelay` or `image`; without one, `id` is a video on the resort's own YouTube channel. If a resort restarts a YouTube stream, its ID changes and needs updating from the channel's Live tab.
+
+Resorts whose terms or camera provider rule out showing webcams on other sites only get a link.
 
 ## Trail maps
 
