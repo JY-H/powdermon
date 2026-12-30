@@ -66,6 +66,10 @@ a { color: var(--snow); }
 .plot { position: relative; border: 1px solid var(--line); border-radius: 8px; background: #eef1f4; overflow: hidden; }
 .map { display: block; width: 100%; min-height: 280px; max-height: min(62dvh, 680px); touch-action: none; cursor: grab; user-select: none; }
 .zoom { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.turn { position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; }
+.turn button { display: inline-flex; align-items: center; gap: 4px; }
+.needle path { fill: #ff5a4d; }
+.needle .tail { fill: #9aa3ad; }
 .map path, .chip path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.2; }
 .map [hidden] { display: none; }
 .l-green { stroke: #15893b; color: #15893b; }

@@ -70,23 +70,24 @@ function draw(body, resort, map) {
   body.innerHTML = `${statusNote(resort)}
     <div class="key small">${key}${list ? '<label class="chip"><input type="checkbox" id="openonly">Open only</label>' : ''}</div>
     <div class="plot"><svg class="map" role="group" aria-label="${esc(resort.name)} trail map"></svg>
-      <div class="zoom"><button data-zoom="1.6" aria-label="Zoom in">+</button><button data-zoom="0.625" aria-label="Zoom out">−</button><button data-zoom="0">Reset</button></div></div>
-    <div id="trail" class="trail" role="status"><p class="muted">Tap or click a trail for its ${list ? 'status and ' : ''}gradient.</p></div>
+      <div class="zoom"><button data-zoom="1.6" aria-label="Zoom in">+</button><button data-zoom="0.625" aria-label="Zoom out">−</button><button data-zoom="0">Reset</button></div>
+      <div class="turn"><button data-turn="-15" aria-label="Turn left">↺</button><button data-north aria-label="Turn north up" title="Turn north up"><svg class="needle" viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><path d="M0 -11L4.5 1H-4.5Z"/><path class="tail" d="M0 11L4.5 1H-4.5Z"/></svg>N</button><button data-turn="15" aria-label="Turn right">↻</button></div></div>
+    <div id="trail" class="trail" role="status"><p class="muted">Tap or click a trail for its ${list ? 'status and ' : ''}gradient. Turn the map with ↺ and ↻, ${matchMedia('(pointer: coarse)').matches ? 'or by twisting two fingers' : 'or by holding Shift while you drag'}.</p></div>
     ${list ? `<p class="small muted">Solid: open. Faded: closed. Dashed: only part of it is open. Dotted: the resort’s list doesn’t mention it.</p>` : ''}
     <label class="small">Find a trail <select id="find"><option value="">Choose…</option></select></label>
-    <p class="small muted">Trails and difficulty © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, with its ratings converted to the US scale. A resort may rate a trail differently. Gradients are worked out from USGS elevation data. North is up, and contour lines are ${feet(40)} ft apart.</p>`;
+    <p class="small muted">Trails and difficulty © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, with its ratings converted to the US scale. A resort may rate a trail differently. Gradients are worked out from USGS elevation data. The red needle points north, and contour lines are ${feet(40)} ft apart.</p>`;
 
   const svg = body.querySelector('.map');
   // Wide mountains get a shorter frame, so phones don't show empty bands.
   svg.style.aspectRatio = Math.max(0.8, W / H);
   const items = map.trails.map((t, i) => ({ t, i })).sort((a, b) => Boolean(b.t.area) - Boolean(a.t.area) || (statusOf(a.t) === 'open') - (statusOf(b.t) === 'open'));
   const cls = (t) => `l-${levelOf(t)} ${css[statusOf(t)]}${t.area ? ' area' : ''}`;
-  svg.innerHTML = `<image href="trails/${encodeURIComponent(resort.id)}.png" width="${W}" height="${H}" preserveAspectRatio="none"/>
+  svg.innerHTML = `<g id="world"><image href="trails/${encodeURIComponent(resort.id)}.png" width="${W}" height="${H}" preserveAspectRatio="none"/>
     ${map.lifts.map((l) => `<path class="lift" d="${path(l)}"/>`).join('')}
     ${items.filter(({ t }) => !t.area).map(({ t, i }) => `<path class="casing ${css[statusOf(t)]}" data-i="${i}" d="${path(t)}"/>`).join('')}
     ${items.map(({ t, i }) => `<path class="${cls(t)}" data-i="${i}" d="${path(t)}"/>${levelOf(t) === 'double' && !t.area && css[statusOf(t)] !== 's-unknown' ? `<path class="stripe ${css[statusOf(t)]}" data-i="${i}" d="${path(t)}"/>` : ''}`).join('')}
-    <g id="picked"></g><g id="labels"></g>
-    ${items.filter(({ t }) => !shape(t)).map(({ t, i }) => `<path class="hit${t.area ? ' area' : ''}" data-hit="${i}" d="${path(t)}"/>`).join('')}`;
+    <g id="picked"></g>
+    ${items.filter(({ t }) => !shape(t)).map(({ t, i }) => `<path class="hit${t.area ? ' area' : ''}" data-hit="${i}" d="${path(t)}"/>`).join('')}</g><g id="labels"></g>`;
 
   const size = (t) => t.length ?? (t.line.length ? Math.hypot(...[0, 1].map((k) => Math.max(...t.line.map((p) => xy(p)[k])) - Math.min(...t.line.map((p) => xy(p)[k])))) : 0);
   const biggest = new Map(); // name -> its longest piece
@@ -107,10 +108,19 @@ function draw(body, resort, map) {
     return !on || (body.querySelector('#openonly')?.checked && !['open', 'partly open'].includes(statusOf(t)));
   };
 
-  // The whole mountain, padded to the shape of the frame.
+  // The ground turns around the middle of the map. Labels are placed at the turned
+  // spots instead of turning with it, so they stay upright.
+  let angle = 0; // degrees clockwise from north up
+  const turned = ([x, y], by = angle) => {
+    const a = (by * Math.PI) / 180, dx = x - W / 2, dy = y - H / 2;
+    return [W / 2 + dx * Math.cos(a) - dy * Math.sin(a), H / 2 + dx * Math.sin(a) + dy * Math.cos(a)];
+  };
+
+  // The whole mountain as it is turned now, padded to the shape of the frame.
   const frame = () => {
     const ratio = svg.clientWidth / svg.clientHeight || 1.6;
-    const w = Math.max(W, H * ratio), h = w / ratio;
+    const cos = Math.abs(Math.cos((angle * Math.PI) / 180)), sin = Math.abs(Math.sin((angle * Math.PI) / 180));
+    const w = Math.max(W * cos + H * sin, (W * sin + H * cos) * ratio), h = w / ratio;
     return { x: (W - w) / 2, y: (H - h) / 2, w, h };
   };
   let home = frame();
@@ -122,7 +132,7 @@ function draw(body, resort, map) {
     const placed = [];
     let html = '';
     for (const l of labels) {
-      const [x, y] = l.at;
+      const [x, y] = turned(l.at);
       if (hidden(map.trails[l.i]) || x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h) continue;
       const w = l.text.length * 6.6 * u, h = 16 * u;
       if (placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < h)) continue;
@@ -137,6 +147,17 @@ function draw(body, resort, map) {
     box = w >= home.w ? { ...home } : { x: cx - (cx - box.x) * f, y: cy - (cy - box.y) * f, w, h: box.h * f };
     show();
   }
+  /** Turn by some degrees, keeping one spot (the middle of the view by default) where it is. */
+  function turn(by, cx = box.x + box.w / 2, cy = box.y + box.h / 2) {
+    const whole = box.w >= home.w;
+    const [x, y] = turned([cx, cy], by);
+    angle = (((angle + by) % 360) + 360) % 360;
+    home = frame();
+    box = whole || box.w >= home.w ? { ...home } : { ...box, x: box.x + x - cx, y: box.y + y - cy };
+    svg.querySelector('#world').setAttribute('transform', `rotate(${angle} ${W / 2} ${H / 2})`);
+    body.querySelector('.needle').style.transform = `rotate(${angle}deg)`;
+    show();
+  }
 
   function pick(i) {
     const t = map.trails[i];
@@ -149,7 +170,7 @@ function draw(body, resort, map) {
   find.insertAdjacentHTML('beforeend', [...biggest].sort((a, b) => a[0].localeCompare(b[0])).map(([name, i]) => `<option value="${i}">${esc(name)}</option>`).join(''));
   find.onchange = () => {
     if (!find.value) return;
-    const [x, y] = middle(map.trails[find.value]);
+    const [x, y] = turned(middle(map.trails[find.value]));
     box = { ...home };
     zoom(3, x, y);
     box.x = x - box.w / 2;
@@ -165,13 +186,20 @@ function draw(body, resort, map) {
   }
 
   const point = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
-  for (const b of body.querySelectorAll('[data-zoom]')) b.onclick = () => (Number(b.dataset.zoom) ? zoom(Number(b.dataset.zoom)) : zoom(0.001));
+  for (const b of body.querySelectorAll('[data-zoom]')) b.onclick = () => {
+    if (Number(b.dataset.zoom)) return zoom(Number(b.dataset.zoom));
+    turn(-angle);
+    zoom(0.001);
+  };
+  for (const b of body.querySelectorAll('[data-turn]')) b.onclick = () => turn(Number(b.dataset.turn));
+  body.querySelector('[data-north]').onclick = () => turn(-angle);
   svg.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...point(e)); }, { passive: false });
 
-  // One finger or the mouse drags, two fingers zoom, and a press that doesn't move picks a trail.
+  // One finger or the mouse drags (with Shift it turns), two fingers zoom and turn, and a press that doesn't move picks a trail.
   const fingers = new Map();
   let moved = 0;
-  svg.addEventListener('pointerdown', (e) => { if (!fingers.size) moved = 0; fingers.set(e.pointerId, e); svg.setPointerCapture(e.pointerId); });
+  let twist = 0; // a pinch only starts turning the map after a clear twist
+  svg.addEventListener('pointerdown', (e) => { if (!fingers.size) moved = 0; twist = 0; fingers.set(e.pointerId, e); svg.setPointerCapture(e.pointerId); });
   svg.addEventListener('pointermove', (e) => {
     const last = fingers.get(e.pointerId);
     if (!last) return;
@@ -179,6 +207,11 @@ function draw(body, resort, map) {
     moved += Math.hypot(dx, dy);
     if (fingers.size === 1) {
       if (moved < 5) return;
+      if (e.shiftKey) {
+        turn(dx * 0.4);
+        fingers.set(e.pointerId, e);
+        return;
+      }
       box.x -= dx * unit();
       box.y -= dy * unit();
       show();
@@ -186,6 +219,10 @@ function draw(body, resort, map) {
       const other = [...fingers.values()].find((f) => f.pointerId !== e.pointerId);
       const gap = (f) => Math.hypot(f.clientX - other.clientX, f.clientY - other.clientY);
       if (gap(last) > 0) zoom(gap(e) / gap(last), ...point(other));
+      const heading = (f) => (Math.atan2(f.clientY - other.clientY, f.clientX - other.clientX) * 180) / Math.PI;
+      const by = ((heading(e) - heading(last) + 540) % 360) - 180;
+      twist += by;
+      if (Math.abs(twist) > 8) turn(by, ...point(other));
     }
     fingers.set(e.pointerId, e);
   });
