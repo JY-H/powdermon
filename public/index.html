@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Snow conditions</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f6f8, #101113);
+  --surface: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --muted: light-dark(#5c6166, #a3a3a3);
+  --line: light-dark(#dde1e5, #303234);
+  --snow: light-dark(#257de0, #338ced);
+  --warn: light-dark(#8a4b00, #f0b35a);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+h1 { font-size: 26px; margin: 0; }
+h2 { font-size: 19px; margin: 36px 0 4px; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.warn { color: var(--warn); }
+button, select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+button[aria-pressed=true] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--snow); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; align-items: center; }
+.controls label { margin-left: auto; }
+.leaders { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 20px; }
+.leaders section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.leaders h2 { font-size: 15px; margin: 0 0 6px; }
+.leaders ol { list-style: none; margin: 0; padding: 0; }
+.leaders li { display: flex; justify-content: space-between; padding: 2px 0; }
+.leaders a { color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-top: 12px; }
+article { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; scroll-margin-top: 16px; }
+.cam { position: relative; aspect-ratio: 16/9; background: var(--line); display: grid; place-items: center; text-align: center; }
+.cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cambar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 16px; border-bottom: 1px solid var(--line); min-height: 41px; }
+.cambar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cambar button { padding: 2px 9px; flex: none; }
+.body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.stats dt { font-size: 12px; color: var(--muted); }
+.stats dd { margin: 0; font-size: 21px; font-weight: 600; }
+.stats dd small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 58px; border-bottom: 1px solid var(--line); }
+.day { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; }
+.day i { display: block; width: 100%; max-width: 18px; border-radius: 4px 4px 0 0; background: var(--snow); }
+.day.next i { background: transparent; border: 1.5px solid var(--snow); border-bottom: 0; }
+.day.next.first { margin-left: 10px; }
+.day:hover, .day:focus-visible { background: var(--page); }
+.day .tip { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 12px; padding: 3px 7px; border-radius: 5px; white-space: nowrap; z-index: 2; pointer-events: none; }
+.day:hover .tip, .day:focus-visible .tip { display: block; }
+.day:nth-child(-n+3) .tip { left: 0; transform: none; }
+.day:nth-last-child(-n+3) .tip { left: auto; right: 0; transform: none; }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; }
+.links a { color: var(--snow); }
+@media (max-width: 420px) { .grid { grid-template-columns: 1fr; } .controls label { margin-left: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Snow conditions</h1>
+    <div><span id="updated" class="muted small" role="status">Loading…</span> <button id="refresh">Refresh</button></div>
+  </header>
+  <div class="leaders" id="leaders"></div>
+  <div class="controls">
+    <span id="filters" role="group" aria-label="Region" style="display:contents"></span>
+    <label class="small muted">Sort by
+      <select id="sort">
+        <option value="list">My order</option>
+        <option value="recent">New snow, 48 hours</option>
+        <option value="forecast">Forecast, next 7 days</option>
+        <option value="depth">Snow depth</option>
+      </select>
+    </label>
+  </div>
+  <div id="groups"></div>
+  <p class="muted small" style="margin-top:36px">Snow, lift and forecast figures and webcam stills come from OnTheSnow, which collects them from the resorts. Check the resort's own report before you drive.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const prefs = { region: 'all', sort: 'list' };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('snow') ?? '{}')); } catch {}
+const camIndex = {};
+let state = null;
+
+const inch = (v) => (v === null || v === undefined ? '–' : `${v < 1 ? v : Math.round(v)}"`);
+const sum = (days) => Math.round(days.reduce((t, d) => t + (d.inches ?? 0), 0) * 10) / 10;
+const hoursOld = (iso) => (Date.now() - Date.parse(iso)) / 3.6e6;
+const todayIn = (timeZone) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+const dayName = (date, opts) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+const ago = (iso) => {
+  const h = hoursOld(iso);
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min ago`;
+  return h < 48 ? `${Math.round(h)} hr ago` : `${Math.round(h / 24)} days ago`;
+};
+const upcoming = (r) => r.data.forecast.filter((d) => d.date >= todayIn(r.timezone)).slice(0, 7);
+const past = (r) => r.data.recent.filter((d) => d.date <= todayIn(r.timezone)).slice(-7);
+const deepest = (r) => Object.entries(r.data.depth).sort((a, b) => b[1] - a[1])[0] ?? null;
+const score = {
+  recent: (r) => r.data?.new48 ?? -1,
+  forecast: (r) => (r.data ? sum(upcoming(r)) : -1),
+  depth: (r) => (r.data ? deepest(r)?.[1] ?? -1 : -1),
+};
+const levelName = { summit: 'at summit', middle: 'mid-mountain', base: 'at base' };
+
+function bars(r) {
+  const days = [...past(r).map((d) => ({ ...d, next: false })), ...upcoming(r).map((d) => ({ ...d, next: true }))];
+  // One scale for every resort, so bars compare across cards.
+  const top = Math.max(12, ...allResorts().filter((x) => x.data).flatMap((x) => [...past(x), ...upcoming(x)].map((d) => d.inches ?? 0)));
+  let seenNext = false;
+  const html = days.map((d) => {
+    const first = d.next && !seenNext;
+    seenNext ||= d.next;
+    const label = `${dayName(d.date, { weekday: 'short', month: 'short', day: 'numeric' })}: ${inch(d.inches)} ${d.next ? 'forecast' : 'reported'}`;
+    const h = d.inches ? Math.max(4, (d.inches / top) * 100) : 0;
+    return `<div class="day${d.next ? ' next' : ''}${first ? ' first' : ''}" tabindex="0" role="img" aria-label="${esc(label)}">${h ? `<i style="height:${h}%"></i>` : ''}<span class="tip">${esc(label)}</span></div>`;
+  }).join('');
+  return `<div><div class="bars">${html}</div><div class="axis small muted"><span>Past 7 days (solid)</span><span>Next 7 days (outlined)</span></div></div>`;
+}
+
+function camera(r) {
+  const cams = r.data?.cams ?? [];
+  if (!cams.length) {
+    return `<div class="cam muted small"><span>No current webcam still here.${r.cams ? '<br>Try the resort’s webcam page below.' : ''}</span></div><div class="cambar small muted"></div>`;
+  }
+  const i = (camIndex[r.id] ?? 0) % cams.length;
+  const c = cams[i];
+  return `<div class="cam muted small"><span>Image unavailable</span><img src="${esc(c.image)}" alt="${esc(`${r.name} webcam: ${c.title}`)}" loading="lazy"></div>
+    <div class="cambar small muted"><span title="${esc(c.title)}">${esc(c.title)}, ${ago(c.takenAt)}</span>${cams.length > 1 ? `<button data-cam="${esc(r.id)}" aria-label="Next ${esc(r.name)} camera">Next (${i + 1} of ${cams.length})</button>` : ''}</div>`;
+}
+
+function card(r) {
+  const d = r.data;
+  const links = `<div class="links small"><a href="${esc(r.report)}" target="_blank" rel="noopener">Resort report</a>${r.cams ? `<a href="${esc(r.cams)}" target="_blank" rel="noopener">Resort webcams</a>` : ''}<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">OnTheSnow</a></div>`;
+  const title = (status) => `<div class="title"><h3>${esc(r.name)}</h3><span class="small muted">${r.ikon ? 'Ikon' : 'Not on Ikon'}${status}</span></div>`;
+  if (!d) {
+    const why = r.error ? `Couldn’t load this report: ${r.error}` : 'Waiting for the first report.';
+    return `<article id="${esc(r.id)}">${camera(r)}<div class="body">${title('')}<p class="small ${r.error ? 'warn' : 'muted'}">${esc(why)}</p>${links}</div></article>`;
+  }
+  const status = d.status === 'closed' && d.opens && d.opens >= todayIn(r.timezone) ? `closed, plans to open ${dayName(d.opens, { month: 'short', day: 'numeric' })}` : d.status;
+  const deep = deepest(r);
+  const alerts = [];
+  if (hoursOld(d.updatedAt) > 24) alerts.push('This report is more than a day old.');
+  if (r.error) alerts.push(`Last refresh failed (${r.error}). Showing the report loaded ${ago(r.fetchedAt)}.`);
+  return `<article id="${esc(r.id)}">${camera(r)}<div class="body">
+    ${title(`, ${esc(status)}`)}
+    <dl class="stats num">
+      <div><dt>24 hours</dt><dd>${inch(d.new24)}</dd></div>
+      <div><dt>48 hours</dt><dd>${inch(d.new48)}</dd></div>
+      <div><dt>Next 7 days</dt><dd>${inch(sum(upcoming(r)))}</dd></div>
+      <div><dt>Depth</dt><dd>${deep ? `${inch(deep[1])}<small>${levelName[deep[0]]}</small>` : '–<small>not reported</small>'}</dd></div>
+    </dl>
+    ${bars(r)}
+    <p class="small muted num">Lifts ${d.lifts.open ?? '–'} of ${d.lifts.total ?? '–'} open, trails ${d.runs.open ?? '–'} of ${d.runs.total ?? '–'}${d.summitTemp ? `. Today ${d.summitTemp.low}° to ${d.summitTemp.high}°F up top` : ''}. Reported ${ago(d.updatedAt)}.</p>
+    ${alerts.map((a) => `<p class="small warn">⚠ ${esc(a)}</p>`).join('')}
+    ${links}</div></article>`;
+}
+
+const allResorts = () => state.groups.flatMap((g) => g.resorts.map((r) => ({ ...r, timezone: g.timezone })));
+const ranked = (list, by) => [...list].sort((a, b) => score[by](b) - score[by](a));
+
+function leaders() {
+  const list = allResorts().filter((r) => r.data && (prefs.region === 'all' || inRegion(r)));
+  const box = (title, by, empty) => {
+    const top = ranked(list, by).filter((r) => score[by](r) > 0).slice(0, 4);
+    const rows = top.map((r) => `<li><a href="#${esc(r.id)}">${esc(r.name)}</a><span class="num">${inch(score[by](r))}</span></li>`).join('');
+    return `<section><h2>${title}</h2>${rows ? `<ol>${rows}</ol>` : `<p class="small muted">${empty}</p>`}</section>`;
+  };
+  $('leaders').innerHTML = box('Most new snow, 48 hours', 'recent', 'No new snow reported.') + box('Most forecast, next 7 days', 'forecast', 'No snow in the forecast.') + box('Deepest', 'depth', 'No depths reported.');
+}
+const inRegion = (r) => state.groups.find((g) => g.id === prefs.region)?.resorts.some((x) => x.id === r.id);
+
+function render() {
+  if (!state) return;
+  if (prefs.region !== 'all' && !state.groups.some((g) => g.id === prefs.region)) prefs.region = 'all';
+  $('filters').innerHTML = [{ id: 'all', name: 'All' }, ...state.groups].map((g) => `<button data-region="${esc(g.id)}" aria-pressed="${g.id === prefs.region}">${esc(g.name)}</button>`).join('');
+  $('sort').value = prefs.sort;
+  leaders();
+  $('groups').innerHTML = state.groups.filter((g) => prefs.region === 'all' || g.id === prefs.region).map((g) => {
+    const list = g.resorts.map((r) => ({ ...r, timezone: g.timezone }));
+    return `<h2>${esc(g.name)}</h2>${g.note ? `<p class="small muted">${esc(g.note)}</p>` : ''}<div class="grid">${(score[prefs.sort] ? ranked(list, prefs.sort) : list).map(card).join('')}</div>`;
+  }).join('');
+  $('updated').textContent = state.refreshing ? 'Loading reports…' : state.lastRefresh ? `Checked ${ago(new Date(state.lastRefresh).toISOString())}` : 'Not checked yet';
+}
+
+async function load(method = 'GET', path = '/api/conditions') {
+  try {
+    const res = await fetch(path, { method });
+    if (!res.ok) throw new Error(res.status);
+    state = await res.json();
+    render();
+    if (state.refreshing) setTimeout(load, 2000);
+  } catch {
+    $('updated').textContent = 'Can’t reach the snow monitor. Is the server running?';
+  }
+}
+const save = () => { try { localStorage.setItem('snow', JSON.stringify(prefs)); } catch {} render(); };
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b?.dataset.region) {
+    prefs.region = b.dataset.region;
+    save();
+    document.querySelector(`[data-region="${prefs.region}"]`).focus();
+  } else if (b?.dataset.cam) {
+    const id = b.dataset.cam;
+    camIndex[id] = (camIndex[id] ?? 0) + 1;
+    render();
+    document.querySelector(`[data-cam="${id}"]`)?.focus();
+  }
+});
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+$('sort').addEventListener('change', (e) => { prefs.sort = e.target.value; save(); });
+$('refresh').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  $('updated').textContent = 'Checking for new reports…';
+  await load('POST', '/api/refresh');
+  e.target.disabled = false;
+});
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
