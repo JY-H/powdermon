@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Powdermon</title>
+<meta name="description" content="Snow, forecasts and trail maps for ski resorts in the Northeast, Utah and Colorado.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Powdermon</h1>
+    <span id="updated" class="muted small" role="status">Loading…</span>
+  </header>
+  <div id="problems"></div>
+  <div class="leaders" id="leaders"></div>
+  <div class="controls">
+    <span id="filters" role="group" aria-label="Region" style="display:contents"></span>
+    <label class="small muted">Sort by
+      <select id="sort">
+        <option value="list">Listed order</option>
+        <option value="recent">Snow, last 2 days</option>
+        <option value="forecast">Forecast, next 7 days</option>
+        <option value="depth">Snow depth</option>
+      </select>
+    </label>
+  </div>
+  <button id="playall" hidden></button>
+  <div id="groups"></div>
+  <p class="muted small" style="margin-top:36px">Snowfall and forecasts are weather-model estimates near the top of each mountain, from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). They aren’t the resorts’ own measurements and don’t count snowmaking. Snow depth comes from <a href="https://www.nrcs.usda.gov/wps/portal/wcc/home/">USDA SNOTEL</a> sensors, which stand near the resorts rather than on their trails. Check the resort’s report before you go. Powdermon isn’t affiliated with any resort.</p>
+</main>
+<dialog id="maps" aria-labelledby="maptitle"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
