@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Local page that tracks snow conditions at the ski resorts I care about",
-  "engines": { "node": ">=20" },
+  "description": "Snow, forecasts and trail maps for the ski resorts I care about",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test test/"
+    "start": "node build.js && node serve.js",
+    "test": "node --test test/monitor.test.js"
   }
 }

@@ -1,35 +1,32 @@
 # Powdermon
 
-A local page that shows snow conditions, a 7-day snowfall forecast and webcam stills for the ski resorts I care about.
+Snow, forecasts and trail maps for the ski resorts I care about: https://jy-h.github.io/powdermon/
+
+## Running it here
 
 ```bash
 npm start
 ```
 
-Then open http://localhost:8787. It needs Node 20 or later and has no dependencies.
-
-## Changing the resorts
-
-Edit `resorts.json` and restart. `source` is the `state/resort` part of the resort's OnTheSnow address, such as `utah/alta-ski-area`. `report` and `cams` are links to the resort's own pages; `cams` is optional.
-
-## Trail maps
-
-Each resort has a drawer with its own trail map and a second map that marks which trails are open. The second one is drawn from OpenStreetMap trail lines, because the resorts' painted maps have no positions to mark. Open trails are matched by name.
-
-Trail-by-trail status needs a resort that publishes it openly. `trails` in `resorts.json` says which reader in `lib/trails.js` to use. Resorts without it show the trail lines unmarked.
-
-To add a resort's trail lines, set `osm` to its boundary on OpenStreetMap and run `node tools/build-trails.js resort-id`. Trail lines are © OpenStreetMap contributors, under the ODbL.
+Then open http://localhost:8787. It needs Node 20 or later and has no dependencies. `npm test` runs the tests, and `PORT` changes the port.
 
 ## How it works
 
-- Every 30 minutes the server reads each resort's OnTheSnow page, which carries the resort's own report. If a page can't be read, the last good report stays up with a warning.
-- Webcam stills more than a day old are hidden.
-- Reports are cached in `data/cache.json`.
-- The server only answers on this computer. To reach it from a phone on the same Wi-Fi, start it with `HOST=0.0.0.0 npm start`. There is no password.
-- `PORT` changes the port.
+The page is plain files in `public/`. The visitor's browser loads the numbers itself:
 
-If every resort starts failing at once, OnTheSnow has probably changed its page layout; the parser is `lib/onthesnow.js`.
+- **Snowfall and forecast:** [Open-Meteo](https://open-meteo.com/), for a point near the top of each mountain. Past snowfall is the weather model's estimate, not the resort's measurement. Open-Meteo is free for non-commercial use.
+- **Snow depth:** the nearest [USDA SNOTEL](https://www.nrcs.usda.gov/wps/portal/wcc/home/) sensor, for western resorts that have one close by.
 
-```bash
-npm test
-```
+`build.js` copies `public/` to `dist/` and adds `status.json`, which says which trails are open. GitHub Actions runs it on every push and hourly during lift hours, then publishes `dist/`. If a resort's page can't be read, its last list stays up with a warning. GitHub pauses scheduled workflows in a public repository after 60 days without activity; turn it back on under Actions.
+
+## Which trails are open
+
+Only Alta, Snowbasin and Windham are marked. Many resorts publish a list but forbid automated reading in their terms, and OnTheSnow does too, so they aren't used. Read a resort's terms before adding a reader to `lib/trails.js`, and get its permission if they rule it out.
+
+## Trail maps
+
+`node tools/build-trails.js resort-id` downloads a resort's trails and lifts from OpenStreetMap and works out slopes from open elevation data. Set `osm` for the resort in `public/resorts.json` first. OpenStreetMap's difficulty scale is converted like this: novice and easy are green, intermediate is blue, advanced is black, and expert and freeride are double black.
+
+The steepest stretch is measured over about 100 m (330 ft), so a short pitch can be steeper than the number shown.
+
+Trail data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/). Elevation is from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), which uses USGS 3DEP data in the United States.

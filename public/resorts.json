@@ -1,0 +1,50 @@
+{
+  "groups": [
+    {
+      "id": "pa", "name": "Pennsylvania", "timezone": "America/New_York",
+      "resorts": [
+        {"id": "blue-mountain", "name": "Blue Mountain", "ikon": true, "report": "https://www.skibluemt.com/", "cams": "https://www.skibluemt.com/mountain-cams/", "lat": 40.8162, "lon": -75.5126, "top": 470, "map": "https://www.skibluemt.com/winter-sports/skiing-snowboarding/trail-map/", "osm": ["way/390536570"]},
+        {"id": "camelback", "name": "Camelback", "ikon": true, "report": "https://www.camelbackresort.com/snow-report-conditions", "lat": 41.0489, "lon": -75.3521, "top": 640, "map": "https://www.camelbackresort.com/trail-map", "osm": ["way/52067284"]}
+      ]
+    },
+    {
+      "id": "ny-nj", "name": "New York and New Jersey", "timezone": "America/New_York", "note": "Ikon has no resorts in either state this season, so these are nearby alternatives on other passes.",
+      "resorts": [
+        {"id": "hunter", "name": "Hunter, NY", "ikon": false, "report": "https://www.huntermtn.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx", "cams": "https://www.huntermtn.com/the-mountain/mountain-conditions/mountain-cams.aspx", "lat": 42.2033, "lon": -74.2251, "top": 975, "osm": ["bbox/42.1952,-74.2440,42.2115,-74.2062"]},
+        {"id": "windham", "name": "Windham, NY", "ikon": false, "report": "https://www.windhammountainclub.com/mountain-report/", "cams": "https://www.windhammountainclub.com/mountain-cam/", "lat": 42.2939, "lon": -74.2564, "top": 945, "map": "https://www.windhammountainclub.com/maps/", "trails": {"reader": "windham", "url": "https://www.windhammountainclub.com/mountain-report/"}, "osm": ["relation/14336718"]},
+        {"id": "mountain-creek", "name": "Mountain Creek, NJ", "ikon": false, "report": "https://mountaincreek.com/skiing-riding/mountain-report/snow-overview/", "cams": "https://mountaincreek.com/skiing-riding/mountain-report/live-cam/", "lat": 41.1775, "lon": -74.5158, "top": 451, "osm": ["way/972064114"]}
+      ]
+    },
+    {
+      "id": "vt", "name": "Vermont", "timezone": "America/New_York",
+      "resorts": [
+        {"id": "killington", "name": "Killington", "ikon": true, "report": "https://killington.com/mountain-report", "cams": "https://killington.com/webcams", "lat": 43.6112, "lon": -72.7884, "top": 1293, "map": "https://killington.com/winter-trail-map", "osm": ["way/1228774360"]},
+        {"id": "pico", "name": "Pico", "ikon": true, "report": "https://picomountain.com/mountain-report", "cams": "https://picomountain.com/webcams", "lat": 43.6518, "lon": -72.8409, "top": 1209, "map": "https://picomountain.com/winter-trail-map", "osm": ["way/1094586461"]},
+        {"id": "stratton", "name": "Stratton", "ikon": true, "report": "https://www.stratton.com/the-mountain/mountain-report", "cams": "https://www.stratton.com/the-mountain/webcams", "lat": 43.1021, "lon": -72.9061, "top": 1181, "osm": ["way/682228180", "way/1367311040"]},
+        {"id": "sugarbush", "name": "Sugarbush", "ikon": true, "report": "https://www.sugarbush.com/mountain/conditions", "cams": "https://www.sugarbush.com/mountain/webcams", "lat": 44.1527, "lon": -72.9085, "top": 1244, "map": "https://www.sugarbush.com/mountain/terrain-and-maps", "osm": ["way/1094579154"]}
+      ]
+    },
+    {
+      "id": "slc", "name": "Salt Lake City", "timezone": "America/Denver",
+      "resorts": [
+        {"id": "alta", "name": "Alta", "ikon": true, "report": "https://www.alta.com/weather", "cams": "https://www.alta.com/weather#mountain-cams", "lat": 40.5832, "lon": -111.6245, "top": 3216, "map": "https://www.alta.com/plan-your-trip#maps", "sensor": {"id": "1308:UT:SNTL", "name": "Atwater", "miles": 0.2}, "trails": {"reader": "alta", "url": "https://www.alta.com/lift-terrain-status"}, "osm": ["way/1023308077"]},
+        {"id": "snowbird", "name": "Snowbird", "ikon": true, "report": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/", "cams": "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/", "lat": 40.5679, "lon": -111.6499, "top": 3353, "sensor": {"id": "766:UT:SNTL", "name": "Snowbird", "miles": 1.0}, "osm": ["way/1023308078"]},
+        {"id": "brighton", "name": "Brighton", "ikon": true, "report": "https://www.brightonresort.com/conditions", "lat": 40.5921, "lon": -111.5804, "top": 3200, "sensor": {"id": "366:UT:SNTL", "name": "Brighton", "miles": 0.2}, "osm": ["way/682230007"]},
+        {"id": "solitude", "name": "Solitude", "ikon": true, "report": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", "cams": "https://www.solitudemountain.com/mountain-and-village/webcams", "lat": 40.6133, "lon": -111.6041, "top": 3197, "map": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", "sensor": {"id": "366:UT:SNTL", "name": "Brighton", "miles": 1.5}, "osm": ["way/682230006"]},
+        {"id": "deer-valley", "name": "Deer Valley", "ikon": true, "report": "https://www.deervalley.com/explore-the-mountain/mountain-report", "cams": "https://www.deervalley.com/explore-the-mountain/webcams", "lat": 40.6114, "lon": -111.4823, "top": 2917, "map": "https://www.deervalley.com/explore-the-mountain/interactive-grooming-map", "sensor": {"id": "814:UT:SNTL", "name": "Thaynes Canyon", "miles": 3.0}, "osm": ["way/682241434"]},
+        {"id": "snowbasin", "name": "Snowbasin", "ikon": true, "report": "https://www.snowbasin.com/the-mountain/mountain-report/", "cams": "https://www.snowbasin.com/the-mountain/web-cams/", "lat": 41.2004, "lon": -111.8627, "top": 2850, "map": "https://www.snowbasin.com/the-mountain/trail-maps/", "trails": {"reader": "snowbasin", "url": "https://www.snowbasin.com/the-mountain/mountain-report/"}, "osm": ["way/1201185853"]}
+      ]
+    },
+    {
+      "id": "co", "name": "Colorado", "timezone": "America/Denver",
+      "resorts": [
+        {"id": "a-basin", "name": "Arapahoe Basin", "ikon": true, "report": "https://www.arapahoebasin.com/snow-report/", "cams": "https://www.arapahoebasin.com/mountain-cams/", "lat": 39.6279, "lon": -105.8744, "top": 3810, "map": "https://www.arapahoebasin.com/trail-maps/", "sensor": {"id": "505:CO:SNTL", "name": "Grizzly Peak", "miles": 0.6}, "osm": ["way/461239598"]},
+        {"id": "aspen", "name": "Aspen Snowmass", "ikon": true, "report": "https://www.aspensnowmass.com/four-mountains/snow-report", "cams": "https://www.aspensnowmass.com/four-mountains/mountain-cams", "lat": 39.1859, "lon": -106.9495, "top": 3444, "osm": ["way/530531925", "way/530531926", "way/530538581", "way/1144096092"]},
+        {"id": "copper", "name": "Copper Mountain", "ikon": true, "report": "https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/", "cams": "https://www.coppercolorado.com/the-mountain/webcams/", "lat": 39.4775, "lon": -106.163, "top": 3753, "sensor": {"id": "415:CO:SNTL", "name": "Copper Mountain", "miles": 1.1}, "osm": ["way/531005986"]},
+        {"id": "eldora", "name": "Eldora", "ikon": true, "report": "https://www.eldora.com/the-mountain/current-conditions/snow-report-weather/", "cams": "https://www.eldora.com/the-mountain/current-conditions/webcams/", "lat": 39.9413, "lon": -105.5934, "top": 3228, "map": "https://www.eldora.com/the-mountain/maps/alpine-trail-map/", "sensor": {"id": "564:CO:SNTL", "name": "Lake Eldora", "miles": 0.5}, "osm": ["way/427517284"]},
+        {"id": "steamboat", "name": "Steamboat", "ikon": true, "report": "https://www.steamboat.com/the-mountain/mountain-report", "cams": "https://www.steamboat.com/the-mountain/live-cams", "lat": 40.456, "lon": -106.7702, "top": 3200, "sensor": {"id": "457:CO:SNTL", "name": "Dry Lake", "miles": 4.7}, "osm": ["way/530998526"]},
+        {"id": "winter-park", "name": "Winter Park", "ikon": true, "report": "https://www.winterparkresort.com/the-mountain/mountain-report", "cams": "https://www.winterparkresort.com/the-mountain/mountain-cams", "lat": 39.8713, "lon": -105.7826, "top": 3660, "sensor": {"id": "335:CO:SNTL", "name": "Berthoud Summit", "miles": 5.9}, "osm": ["way/460246666"]}
+      ]
+    }
+  ]
+}

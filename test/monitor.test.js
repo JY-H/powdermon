@@ -1,75 +1,33 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
-import { extractResort, normalize } from '../lib/onthesnow.js';
-import { matchTrails } from '../lib/match.js';
-import { Store } from '../lib/store.js';
+import { collectStatus } from '../build.js';
 import { parseTrails } from '../lib/trails.js';
+import { readSensors, readWeather, sum } from '../public/conditions.js';
+import { matchTrails } from '../public/match.js';
+import { degrees, lineStats } from '../public/slope.js';
 
-const NOW = Date.parse('2026-12-30T16:00:00Z');
-const cam = (date, image = 'https://ots-webcams.s3.amazonaws.com/1/2/xl.jpg') => ({ title: ' Peak ', date, image });
-const raw = (over = {}) => ({
-  title: 'Test "Peak" {x}',
-  snow: { base: 0, middle: null, summit: 93.98, last24: 2.54, last48: 25.4, last72: null },
-  lifts: { open: 3, total: 8 },
-  runs: { open: null, total: 60 },
-  status: { openFlag: 1, openingDate: '2026-11-25' },
-  updatedAt: '2026-12-30T12:00:00+00:00',
-  currentWeather: { summit: { min: -10, max: 0 } },
-  recent: [{ date: '2026-12-30', snow: 2.54 }],
-  forecast: [{ date: '2026-12-31', snow: 34.6 }],
-  webcams: [],
-  ...over,
+test('splits weather at today', () => {
+  const time = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
+  const w = readWeather({ daily: { time, snowfall_sum: [1, 2.25, null, 4], temperature_2m_max: time.map(() => 30), temperature_2m_min: time.map(() => 10) } }, '2026-12-30');
+  assert.deepEqual(w.past.map((d) => d.date), time.slice(0, 2));
+  assert.equal(sum(w.past), 3.3);
+  assert.equal(sum(w.next), 4);
 });
 
-test('extracts the resort from data split across script chunks', () => {
-  const flight = `x:{"fullResort":${JSON.stringify(raw())},"after":1}`;
-  const cut = flight.indexOf('snow');
-  const html = [flight.slice(0, cut), flight.slice(cut)]
-    .map((s) => `<script>self.__next_f.push(${JSON.stringify([1, s])})</script>`).join('');
-  assert.deepEqual(extractResort(html), raw());
+test('takes the last real sensor reading and skips silent sensors', () => {
+  const values = [{ date: '2026-12-28', value: 31 }, { date: '2026-12-29', value: 30 }, { date: '2026-12-30', value: null }];
+  assert.deepEqual(readSensors([{ stationTriplet: 'a', data: [{ values }] }, { stationTriplet: 'b', data: [] }]), { a: { inches: 30, date: '2026-12-29' } });
 });
 
-test('a page without resort data is an error, not an empty report', () => {
-  assert.throws(() => extractResort('<html></html>'), /No resort data/);
-});
-
-test('converts units and keeps missing values missing', () => {
-  const r = normalize(raw(), NOW);
-  assert.equal(r.new24, 1);
-  assert.equal(r.new48, 10);
-  assert.equal(r.new72, null);
-  assert.equal(r.runs.open, null);
-  assert.equal(r.forecast[0].inches, 13.6);
-  assert.deepEqual(r.summitTemp, { low: 14, high: 32 });
-});
-
-test('drops a zero depth only when another level has snow', () => {
-  assert.deepEqual(normalize(raw(), NOW).depth, { summit: 37 });
-  assert.deepEqual(normalize(raw({ snow: { base: 0, middle: null, summit: null } }), NOW).depth, { base: 0 });
-  assert.deepEqual(normalize(raw({ snow: { base: null } }), NOW).depth, {});
-});
-
-test('hides stale webcam images and images from other hosts', () => {
-  const webcams = [cam('2026-07-06T20:00:00Z'), cam('2026-12-30T15:30:00Z'), cam('2026-12-30T15:30:00Z', 'https://example.com/a.jpg')];
-  const { cams } = normalize(raw({ webcams }), NOW);
-  assert.equal(cams.length, 1);
-  assert.equal(cams[0].title, 'Peak');
-});
-
-test('a failed fetch keeps the last good report and records the error', async () => {
-  const file = join(await mkdtemp(join(tmpdir(), 'snow-')), 'cache.json');
-  let fail = false;
-  const fetcher = async () => { if (fail) throw new Error('down'); return { new24: 5 }; };
-  const store = new Store({ resorts: [{ id: 'a', name: 'A', source: 's' }], file, fetcher });
-  await store.refresh();
-  fail = true;
-  await store.refresh();
-  assert.equal(store.reports.a.data.new24, 5);
-  assert.equal(store.reports.a.error, 'down');
-  assert.equal(JSON.parse(await readFile(file, 'utf8')).reports.a.data.new24, 5);
+test('measures gradient downhill whichever way the line was drawn', () => {
+  const elev = [500, 480, 460, 400, 340, 280, 220, 160, 150, 140, 130]; // 1,000 m long, steep in the middle
+  const down = lineStats({ elev, length: 1000 });
+  assert.deepEqual(lineStats({ elev: [...elev].reverse(), length: 1000 }), down);
+  assert.equal(down.average, 37);
+  assert.equal(down.steepest, 60);
+  assert.equal(down.drop, 1214);
+  assert.equal(degrees(100), 45);
+  assert.equal(lineStats({}), null);
 });
 
 test('matches trail names that the two sources write differently', () => {
@@ -77,19 +35,21 @@ test('matches trail names that the two sources write differently', () => {
     { name: 'East Fall - Upper', status: 'open' }, { name: 'East Fall - Lower', status: 'closed' },
     { name: 'Whiteway', status: 'open' }, { name: 'Cruiser', status: 'hold' }, { name: 'Secret', status: 'open' },
   ];
-  const { statuses, unmapped, onMap } = matchTrails(['Upper East Fall', 'East Fall', 'White Way', 'Lower Cruiser', 'Middle East Fall', null], list);
+  const { statuses, unmapped } = matchTrails(['Upper East Fall', 'East Fall', 'White Way', 'Lower Cruiser', 'Middle East Fall', null], list);
   assert.deepEqual(statuses, { 'Upper East Fall': 'open', 'East Fall': 'partly open', 'White Way': 'open', 'Lower Cruiser': 'hold' });
   assert.deepEqual(unmapped.map((t) => t.name), ['Secret']);
-  assert.deepEqual(onMap.Whiteway, ['White Way']);
 });
 
-test('reads trail lists and refuses a page without one', () => {
-  const powdr = JSON.stringify([
-    { name: 'Far East', status: 'expected', season: 'winter', type: 'alpine_trail', include: true },
-    { name: 'Bike', status: 'open', season: 'summer', type: 'mountain_bike_trail', include: true },
-  ]);
-  assert.deepEqual(parseTrails('powdr', powdr), [{ name: 'Far East', status: 'closed' }]);
-  const row = (n, s, type = 'alpine_trail') => `<div class="trail-row" data-type="${type}" data-trail-status="${s}"><b></b><span class="trail-name">${n}</span></div>`;
-  assert.deepEqual(parseTrails('killington', row('Bob&#8217;s', 'open') + row('Cat', 'hold') + row('Skin track', 'open', 'uphill_trail')), [{ name: 'Bob’s', status: 'open' }, { name: 'Cat', status: 'hold' }]);
-  assert.throws(() => parseTrails('killington', '<html></html>'), /No trails/);
+test('reads trail lists, leaves out lifts, and refuses a page without a list', () => {
+  const row = (n, s) => `<span class="snow-dashboard__status-name">${n}</span></div><div class="circle-status ${s}">`;
+  assert.deepEqual(parseTrails('windham', row('Whisper Run', 'open') + row('What&#8217;s Next', 'closed') + row('Westside Six (F-Lift)', 'open')),
+    [{ name: 'Whisper Run', status: 'open' }, { name: 'What’s Next', status: 'closed' }]);
+  assert.throws(() => parseTrails('windham', '<html></html>'), /No trails/);
+});
+
+test('a failed status check keeps the earlier list and says so', async () => {
+  const resorts = [{ id: 'a', name: 'A', trails: {} }, { id: 'b', name: 'B' }];
+  const earlier = { a: { trails: [{ name: 'X', status: 'open' }], checkedAt: '2026-12-29T12:00:00Z', error: null } };
+  const status = await collectStatus(resorts, earlier, async () => { throw new Error('down'); });
+  assert.deepEqual(status, { a: { ...earlier.a, error: 'down' } });
 });

@@ -1,12 +1,15 @@
-// Downloads ski trail and lift lines from OpenStreetMap into public/trails/.
-// Trails rarely move, so run this by hand: node tools/build-trails.js [resort-id...]
+// Builds the trail maps in public/trails/ from OpenStreetMap lines and open elevation data.
+// Trails rarely move, so run this by hand: node tools/build-trails.js [--terrain-only] [resort-id...]
+// --terrain-only keeps the downloaded lines and redoes the slopes and background.
 import { readFile, writeFile } from 'node:fs/promises';
+import { addTerrain } from './terrain.js';
 
 // Any public Overpass server works; set OVERPASS_URL if this one is busy.
 const SERVER = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
 const here = (p) => new URL(p, import.meta.url);
-const only = process.argv.slice(2);
-const { groups } = JSON.parse(await readFile(here('../resorts.json'), 'utf8'));
+const terrainOnly = process.argv.includes('--terrain-only');
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const { groups } = JSON.parse(await readFile(here('../public/resorts.json'), 'utf8'));
 const queue = groups.flatMap((g) => g.resorts).filter((r) => r.osm && (!only.length || only.includes(r.id)));
 
 // An area is a mapped resort boundary ("way/1", "relation/1"), or "bbox/south,west,north,east"
@@ -44,6 +47,29 @@ async function overpass(query) {
 
 const line = (geometry) => geometry.map((p) => [Number(p.lon.toFixed(5)), Number(p.lat.toFixed(5))]);
 
+const isLoop = (l) => l.length > 3 && String(l[0]) === String(l.at(-1));
+
+/** OpenStreetMap cuts a trail wherever a tag changes; join the pieces that meet end to end. */
+function joinPieces(trails) {
+  const done = trails.filter((t) => t.area || !t.name);
+  const open = trails.filter((t) => !t.area && t.name);
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  while (open.length) {
+    const t = open.shift();
+    for (let i = 0; i < open.length; i++) {
+      const o = open[i];
+      if (o.name !== t.name || o.difficulty !== t.difficulty) continue;
+      if (same(t.line.at(-1), o.line[0])) t.line = [...t.line, ...o.line.slice(1)];
+      else if (same(o.line.at(-1), t.line[0])) t.line = [...o.line, ...t.line.slice(1)];
+      else continue;
+      open.splice(i, 1);
+      i = -1;
+    }
+    done.push(t);
+  }
+  return done;
+}
+
 function toMap(elements) {
   const lifts = [];
   const trails = [];
@@ -61,8 +87,8 @@ function toMap(elements) {
     const from = inherited.get(id) ?? {};
     const name = tags['piste:name'] ?? tags.name ?? from['piste:name'] ?? from.name ?? null;
     const difficulty = tags['piste:difficulty'] ?? from['piste:difficulty'] ?? null;
-    const closed = geometry.length > 3 && geometry[0].lat === geometry.at(-1).lat && geometry[0].lon === geometry.at(-1).lon;
-    const area = closed && (tags.area === 'yes' || tags['piste:type'] === 'snow_park' || !tags.oneway);
+    // A line that ends where it starts is the outline of a slope, not a route down it.
+    const area = isLoop(line(geometry));
     trails.push({ name, difficulty, ...(area ? { area: true } : {}), line: line(geometry) });
   };
   for (const e of elements) {
@@ -73,14 +99,18 @@ function toMap(elements) {
     if (e.type !== 'relation') continue;
     for (const m of e.members) if (m.type === 'way' && m.role !== 'inner') add(m.ref, e.tags, m.geometry);
   }
-  return { trails, lifts };
+  return { trails: joinPieces(trails), lifts };
 }
 
 // One at a time: Overpass is a shared free service that refuses bursts.
 for (const r of queue) {
-  const map = toMap(await overpass(queryFor(r.osm)));
+  const file = here(`../public/trails/${r.id}.json`);
+  const map = terrainOnly ? JSON.parse(await readFile(file, 'utf8')) : toMap(await overpass(queryFor(r.osm)));
+  if (terrainOnly) map.trails = joinPieces(map.trails.map(({ name, difficulty, line }) => ({ name, difficulty, ...(isLoop(line) ? { area: true } : {}), line })));
   if (!map.trails.length) throw new Error(`${r.name}: no trails found`);
-  await writeFile(here(`../public/trails/${r.id}.json`), JSON.stringify(map));
-  console.log(`${r.name}: ${map.trails.length} trails (${new Set(map.trails.map((t) => t.name)).size} names), ${map.lifts.length} lifts`);
-  await new Promise((r) => setTimeout(r, 2000));
+  const picture = await addTerrain(map);
+  await writeFile(file, JSON.stringify(map));
+  await writeFile(here(`../public/trails/${r.id}.png`), picture);
+  console.log(`${r.name}: ${map.trails.length} trails, ${map.lifts.length} lifts, ${map.bottom} to ${map.top} m, picture ${Math.round(picture.length / 1024)} KB`);
+  if (!terrainOnly) await new Promise((r) => setTimeout(r, 8000));
 }
