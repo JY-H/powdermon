@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Snow conditions</title>
+<title>Powdermon</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
 <style>
 :root {
@@ -72,7 +72,7 @@ article { background: var(--surface); border: 1px solid var(--line); border-radi
 <body>
 <main>
   <header>
-    <h1>Snow conditions</h1>
+    <h1>Powdermon</h1>
     <div><span id="updated" class="muted small" role="status">Loading…</span> <button id="refresh">Refresh</button></div>
   </header>
   <div class="leaders" id="leaders"></div>
@@ -206,7 +206,7 @@ async function load(method = 'GET', path = '/api/conditions') {
     render();
     if (state.refreshing) setTimeout(load, 2000);
   } catch {
-    $('updated').textContent = 'Can’t reach the snow monitor. Is the server running?';
+    $('updated').textContent = 'Can’t reach Powdermon. Is the server running?';
   }
 }
 const save = () => { try { localStorage.setItem('snow', JSON.stringify(prefs)); } catch {} render(); };

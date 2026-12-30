@@ -58,7 +58,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Snow monitor: http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`);
+  console.log(`Powdermon: http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`);
   if (Date.now() - store.lastRefresh > REFRESH_MS) refresh();
   setInterval(refresh, REFRESH_MS);
 });

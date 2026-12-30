@@ -1,4 +1,4 @@
-# Snow monitor
+# Powdermon
 
 A local page that shows snow conditions, a 7-day snowfall forecast and webcam stills for the ski resorts I care about.
 
