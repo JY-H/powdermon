@@ -1,5 +1,6 @@
 import { loadSensors, loadWeather, sum } from './conditions.js';
 import { openMaps } from './maps.js';
+import { openCams } from './cams.js';
 import { $, ago, dayName, esc, inch } from './util.js';
 
 const prefs = { region: 'all', sort: 'list' };
@@ -52,7 +53,7 @@ function card(r) {
     </dl>
     ${r.weather ? bars(r) : ''}
     <p class="small muted num">${trailLine(r)}${today ? `Today ${Math.round(today.low)}° to ${Math.round(today.high)}°F near the top.` : ''}</p>
-    <div class="links small"><button data-maps="${esc(r.id)}">Trail map</button>${link(r.report, 'Resort report')}${link(r.cams, 'Webcams')}</div></article>`;
+    <div class="links small"><button data-maps="${esc(r.id)}">Trail map</button>${r.live ? `<button data-cams="${esc(r.id)}"><span class="dot"></span>Live cams</button>` : r.cams ? `<a class="live" href="${esc(r.cams)}" target="_blank" rel="noopener">Webcams ↗</a>` : ''}${link(r.report, 'Resort report')}</div></article>`;
 }
 
 function leaders() {
@@ -109,7 +110,8 @@ document.addEventListener('click', (e) => {
     prefs.region = b.dataset.region;
     save();
     document.querySelector(`[data-region="${prefs.region}"]`).focus();
-  } else if (b?.dataset.maps) openMaps(resorts.find((r) => r.id === b.dataset.maps));
+  } else if (b?.dataset.cams) openCams(resorts.find((r) => r.id === b.dataset.cams));
+  else if (b?.dataset.maps) openMaps(resorts.find((r) => r.id === b.dataset.maps));
 });
 $('sort').addEventListener('change', (e) => { prefs.sort = e.target.value; save(); });
 

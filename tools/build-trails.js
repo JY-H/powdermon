@@ -107,6 +107,8 @@ for (const r of queue) {
   const file = here(`../public/trails/${r.id}.json`);
   const map = terrainOnly ? JSON.parse(await readFile(file, 'utf8')) : toMap(await overpass(queryFor(r.osm)));
   if (terrainOnly) map.trails = joinPieces(map.trails.map(({ name, difficulty, line }) => ({ name, difficulty, ...(isLoop(line) ? { area: true } : {}), line })));
+  // `rename` fixes names misspelled on OpenStreetMap, so they match the resort's list.
+  for (const t of map.trails) t.name = r.rename?.[t.name] ?? t.name;
   if (!map.trails.length) throw new Error(`${r.name}: no trails found`);
   const picture = await addTerrain(map);
   await writeFile(file, JSON.stringify(map));

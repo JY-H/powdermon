@@ -44,6 +44,9 @@ test('reads trail lists, leaves out lifts, and refuses a page without a list', (
   const row = (n, s) => `<span class="snow-dashboard__status-name">${n}</span></div><div class="circle-status ${s}">`;
   assert.deepEqual(parseTrails('windham', row('Whisper Run', 'open') + row('What&#8217;s Next', 'closed') + row('Westside Six (F-Lift)', 'open')),
     [{ name: 'Whisper Run', status: 'open' }, { name: 'What’s Next', status: 'closed' }]);
+  const item = (kind, name, status) => `<article class="SnowReport-${kind} SnowReport-feature"><h3 class="t">${name}</h3><span class="SnowReport-item-status"><i></i><span class="SnowReport-sr-label">${status}</span></span><span class="SnowReport-sr-label">Groomed</span></article>`;
+  assert.deepEqual(parseTrails('camelback', [item('Lift', 'Meadows', 'Closed'), item('Trail', 'Meadows', 'Open'), item('Trail', 'Marjie&#039;s Delight', 'Closed')].join('\n')),
+    [{ name: 'Meadows', status: 'open' }, { name: "Marjie's Delight", status: 'closed' }]);
   assert.throws(() => parseTrails('windham', '<html></html>'), /No trails/);
 });
 

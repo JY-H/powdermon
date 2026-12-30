@@ -21,11 +21,15 @@ The page is plain files in `public/`. The visitor's browser loads the numbers it
 
 ## Which trails are open
 
-Only Alta, Snowbasin and Windham are marked. Many resorts publish a list but forbid automated reading in their terms, and OnTheSnow does too, so they aren't used. Read a resort's terms before adding a reader to `lib/trails.js`, and get its permission if they rule it out.
+Only Alta, Snowbasin, Windham and Camelback are marked. Many resorts publish a list but forbid automated reading in their terms, and OnTheSnow does too, so they aren't used. Read a resort's terms before adding a reader to `lib/trails.js`, and get its permission if they rule it out.
+
+## Webcams
+
+`live` in `public/resorts.json` lists a resort's own YouTube live streams, by video ID. If a resort restarts a stream, its ID changes and needs updating from the Live tab of its channel. Other resorts get a link to their webcam page.
 
 ## Trail maps
 
-`node tools/build-trails.js resort-id` downloads a resort's trails and lifts from OpenStreetMap and works out slopes from open elevation data. Set `osm` for the resort in `public/resorts.json` first. OpenStreetMap's difficulty scale is converted like this: novice and easy are green, intermediate is blue, advanced is black, and expert and freeride are double black.
+`node tools/build-trails.js resort-id` downloads a resort's trails and lifts from OpenStreetMap and works out slopes from open elevation data. Set `osm` for the resort in `public/resorts.json` first, and use `rename` for trail names misspelled on OpenStreetMap. OpenStreetMap's difficulty scale is converted like this: novice and easy are green, intermediate is blue, advanced is black, and expert and freeride are double black.
 
 The steepest stretch is measured over about 100 m (330 ft), so a short pitch can be steeper than the number shown.
 

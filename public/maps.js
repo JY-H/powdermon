@@ -17,6 +17,8 @@ const levelOf = (t) => LEVEL_OF[t.difficulty] ?? 'unrated';
 const COLOR = { green: 'Green', blue: 'Blue', black: 'Black', double: 'Double black', unrated: 'Unrated' };
 
 const drawer = $('maps');
+// Emptying the drawer also stops a playing webcam.
+drawer.addEventListener('close', () => { if (!drawer.open) drawer.innerHTML = ''; });
 drawer.addEventListener('click', (e) => { if (e.target === drawer || e.target.closest('[data-close]')) drawer.close(); });
 
 export async function openMaps(resort) {
@@ -42,7 +44,7 @@ export async function openMaps(resort) {
 function statusNote(resort) {
   const link = `<a href="${esc(resort.report)}" target="_blank" rel="noopener">resort report</a>`;
   const s = resort.status;
-  if (!resort.trails) return `<p>Open and closed trails aren’t marked for ${esc(resort.name)}. Check the ${link} for what’s open.</p>`;
+  if (!resort.trails) return `<p><a class="live" href="${esc(resort.report)}" target="_blank" rel="noopener">See what’s open today on ${esc(resort.name)}’s site ↗</a></p>`;
   if (!s?.trails) return `<p class="warn">⚠ Couldn’t load which trails are open. Check the ${link}.</p>`;
   const open = s.trails.filter((t) => t.status === 'open').length;
   const old = s.error ? ' <span class="warn">⚠ The latest check failed, so this may be out of date.</span>' : '';
@@ -207,7 +209,7 @@ const STATUS = {
 function describe(t, status, resort) {
   const level = levelOf(t);
   const head = `<h3>${LEVELS[level].mark} ${esc(t.name ?? 'Unnamed trail')}</h3>
-    <p>${COLOR[level]}${level === 'unrated' ? '' : ` (${LEVELS[level].name.toLowerCase()})`}. <strong>${status ? STATUS[status] : `Open or closed isn’t known here. Check the <a href="${esc(resort.report)}" target="_blank" rel="noopener">resort report</a>`}</strong>.</p>`;
+    <p>${COLOR[level]}${level === 'unrated' ? '' : ` (${LEVELS[level].name.toLowerCase()})`}.${status ? ` <strong>${STATUS[status]}</strong>.` : ` <a href="${esc(resort.report)}" target="_blank" rel="noopener">Check if it’s open ↗</a>`}</p>`;
   const stat = (name, value, small) => `<div><dt>${name}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
   const grade = (p) => [`${p}%`, `${degrees(p)}°`];
   if (t.area) {
