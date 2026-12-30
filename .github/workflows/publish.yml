@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   schedule:
     # Hourly while lifts run, 6 am Eastern to 5 pm Mountain, for trail status.
-    - cron: '17 11-23,0 * * *'
+    - cron: '37 11-23,0 * * *'
 
 permissions:
   contents: read
